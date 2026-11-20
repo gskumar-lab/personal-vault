@@ -8,6 +8,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSocketNotifier>
+#include <QTimer>
 #include <QUrl>
 
 #include <csignal>
@@ -79,10 +80,12 @@ int main(int argc, char *argv[]) {
         return Cli::run(arguments);
     }
 
+    // Set the Wayland app id before the platform plugin initializes so the
+    // desktop portal does not warn about a late/mismatched application id.
+    QGuiApplication::setDesktopFileName(QStringLiteral("gocryptfs-ui"));
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("gocryptfs-ui"));
     app.setApplicationVersion(QStringLiteral("0.1.0"));
-    app.setDesktopFileName(QStringLiteral("gocryptfs-ui"));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("gocryptfs-ui"),
                                        QIcon(QStringLiteral(":/gocryptfs-ui.svg"))));
 
@@ -131,16 +134,20 @@ int main(int argc, char *argv[]) {
 
     QObject::connect(&singleInstance, &SingleInstance::activateRequested, &backend,
                      &Backend::requestActivation);
+    auto activateWindow = [&engine] {
+        for (auto *object : engine.rootObjects()) {
+            if (auto *window = qobject_cast<QQuickWindow *>(object)) {
+                window->showNormal();
+                window->raise();
+                window->requestActivate();
+            }
+        }
+    };
     QObject::connect(&backend, &Backend::activateRequested, engine.rootObjects().first(),
-                     [&engine] {
-                         for (auto *object : engine.rootObjects()) {
-                             if (auto *window = qobject_cast<QQuickWindow *>(object)) {
-                                 window->showNormal();
-                                 window->raise();
-                                 window->requestActivate();
-                             }
-                         }
-                     });
+                     activateWindow);
+    // On first launch, make the window current instead of leaving it hidden
+    // behind a fullscreen window or on another workspace.
+    QTimer::singleShot(0, &app, activateWindow);
     QObject::connect(&notifier, &Notifier::action, &backend, [&backend](const QString &key) {
         if (key == QLatin1String("open"))
             backend.openVaultFolder();
