@@ -1,0 +1,223 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+import "../strings.js" as Strings
+
+Rectangle {
+    id: root
+    color: "transparent"
+
+    property string mode: "create"
+    property var validation: ({})
+
+    signal cancelRequested()
+    signal created(string cipher, string mount, string name, string password)
+    signal opened(string cipher, string mount, string name)
+
+    function setPath(purpose, path) {
+        if (purpose === "cipher") cipherField.text = path
+        else if (purpose === "mount") mountField.text = path
+    }
+    function focusFirst() {
+        if (mode === "create") passwordField.focusField()
+        else cipherField.forceActiveFocus()
+    }
+
+    function revalidate() {
+        validation = backend.validateDraft(cipherField.text, mountField.text, mode === "create")
+    }
+
+    Component.onCompleted: revalidate()
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 24
+        spacing: 10
+
+        Label {
+            Layout.fillWidth: true
+            color: theme.foreground
+            font.pixelSize: 20
+            font.bold: true
+            text: root.mode === "create" ? qsTr("Create a vault") : qsTr("Open an existing vault")
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: Math.min(4, theme.radius)
+            color: theme.surface
+            border.width: 1
+            border.color: theme.elevated
+
+            Flickable {
+                anchors.fill: parent
+                anchors.margins: 18
+                contentWidth: width
+                contentHeight: form.implicitHeight
+                clip: true
+                flickableDirection: Flickable.VerticalFlick
+
+                ColumnLayout {
+                    id: form
+                    width: parent.width
+                    spacing: 10
+
+                    TextField {
+                        id: cipherField
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Cipher folder")
+                        inputMethodHints: Qt.ImhNoPredictiveText
+                        onTextChanged: root.revalidate()
+                        onActiveFocusChanged: backend.textInputActive = activeFocus
+                        Accessible.name: qsTr("Cipher folder")
+                    }
+                    Label {
+                        visible: Strings.validationText(root.validation.cipherError || "").length > 0
+                        color: theme.danger
+                        font.pixelSize: 12
+                        text: Strings.validationText(root.validation.cipherError || "")
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        TextField {
+                            id: mountField
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Mount folder")
+                            inputMethodHints: Qt.ImhNoPredictiveText
+                            onTextChanged: root.revalidate()
+                            onActiveFocusChanged: backend.textInputActive = activeFocus
+                            Accessible.name: qsTr("Mount folder")
+                        }
+                        Button {
+                            flat: true
+                            text: qsTr("Browse…")
+                            onClicked: backend.browseDirectory("mount")
+                        }
+                    }
+                    Label {
+                        visible: Strings.validationText(root.validation.mountError || "").length > 0
+                        color: theme.danger
+                        font.pixelSize: 12
+                        text: Strings.validationText(root.validation.mountError || "")
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Button {
+                            flat: true
+                            text: qsTr("Browse…")
+                            onClicked: backend.browseDirectory("cipher")
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
+                    TextField {
+                        id: nameField
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Vault name")
+                        onActiveFocusChanged: backend.textInputActive = activeFocus
+                        Accessible.name: qsTr("Vault name")
+                    }
+
+                    PasswordField {
+                        id: passwordField
+                        visible: root.mode === "create"
+                        Layout.fillWidth: true
+                    }
+                    PasswordField {
+                        id: repeatField
+                        visible: root.mode === "create"
+                        Layout.fillWidth: true
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        visible: root.mode === "create"
+                        radius: Math.min(4, theme.radius)
+                        color: theme.elevated
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 4
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: theme.warning
+                                font.pixelSize: 12
+                                text: qsTr("Never edit files inside the cipher folder.")
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: theme.muted
+                                font.pixelSize: 12
+                                text: qsTr("If you lose this password, your files cannot be recovered.")
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: theme.muted
+                                font.pixelSize: 12
+                                text: qsTr("Back up gocryptfs.conf.")
+                            }
+                        }
+                    }
+
+                    Label {
+                        visible: Strings.warningText(root.validation.warning || "").length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: theme.warning
+                        font.pixelSize: 12
+                        text: Strings.warningText(root.validation.warning || "")
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Button {
+                Layout.fillWidth: true
+                text: root.mode === "create" ? qsTr("Create") : qsTr("Open")
+                enabled: !backend.busy && root.validation.ok === true
+                onClicked: {
+                    if (root.mode === "create") {
+                        if (passwordField.text !== repeatField.text) {
+                            backend.clearError()
+                            errorText.text = qsTr("Passwords do not match.")
+                            return
+                        }
+                        errorText.text = ""
+                        root.created(cipherField.text, mountField.text, nameField.text, passwordField.text)
+                        passwordField.clear()
+                        repeatField.clear()
+                    } else {
+                        root.opened(cipherField.text, mountField.text, nameField.text)
+                    }
+                }
+            }
+            Button {
+                flat: true
+                text: qsTr("Cancel")
+                onClicked: root.cancelRequested()
+            }
+        }
+        Label {
+            id: errorText
+            Layout.fillWidth: true
+            color: theme.danger
+            font.pixelSize: 12
+            text: ""
+        }
+    }
+
+    function prefills(cipher, mount, name) {
+        cipherField.text = cipher
+        mountField.text = mount
+        nameField.text = name
+        revalidate()
+    }
+}

@@ -1,0 +1,123 @@
+// Offscreen screenshot harness: loads the real QML with fake dependencies and
+// grabs every major state. Output is generic fake data, never user paths.
+#include <QDir>
+#include <QGuiApplication>
+#include <QMetaObject>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QTest>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QVariant>
+
+#include <functional>
+
+#include "backend.h"
+#include "configstore.h"
+#include "fakes/fakegocryptfsrunner.h"
+#include "fakes/fakefilepicker.h"
+#include "fakes/fakenotifier.h"
+#include "fakes/fakemounttable.h"
+#include "theme.h"
+#include "translator.h"
+
+namespace {
+void settle() {
+    for (int i = 0; i < 12; ++i)
+        QTest::qWait(30);
+}
+
+void grab(QQuickWindow *window, const QString &directory, const QString &name) {
+    settle();
+    window->grabWindow().save(directory + QLatin1Char('/') + name + QStringLiteral(".png"));
+}
+
+void waitFor(const std::function<bool()> &predicate) {
+    for (int i = 0; i < 100 && !predicate(); ++i)
+        QTest::qWait(50);
+}
+}  // namespace
+
+int main(int argc, char **argv) {
+    QGuiApplication app(argc, argv);
+    const QString output = QDir::currentPath() + QStringLiteral("/screenshots");
+    QDir().mkpath(output);
+
+    QTemporaryDir configDir;
+    ConfigStore config(configDir.path());
+    config.load();
+    config.setVault({{QStringLiteral("cipherDir"), QStringLiteral("/home/user/.vault_cipher")},
+                     {QStringLiteral("mountDir"), QStringLiteral("/home/user/Vault")},
+                     {QStringLiteral("name"), QStringLiteral("Personal vault")}});
+    FakeGocryptfsRunner runner;
+    FakeMountTable table;
+    FakeNotifier notifier;
+    FakeFilePicker picker;
+    runner.autoFinish = false;
+    table.state = MountState::Unmounted;
+    Backend backend(&config, &runner, &table, &notifier, &picker);
+
+    Theme theme(configDir.path());
+    Translator translator(configDir.path() + QStringLiteral("/language"), QStringLiteral(":/i18n"));
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("translator"), &translator);
+    engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
+    if (engine.rootObjects().isEmpty())
+        return 1;
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    if (!window)
+        return 1;
+    settle();
+
+    // Locked view.
+    backend.start();
+    grab(window, output, QStringLiteral("locked"));
+
+    // Unlocking (busy overlay).
+    backend.unlock(QStringLiteral("preview-password"));
+    grab(window, output, QStringLiteral("unlocking"));
+
+    // Unlocked view.
+    table.state = MountState::Mounted;
+    table.source = QStringLiteral("/home/user/.vault_cipher");
+    waitFor([&] { return backend.state() == QStringLiteral("unlocked"); });
+    grab(window, output, QStringLiteral("unlocked"));
+
+    // Broken mount.
+    runner.stopMount(true);
+    table.state = MountState::Stale;
+    backend.refresh();
+    grab(window, output, QStringLiteral("broken"));
+
+    // Error banner.
+    table.state = MountState::Unmounted;
+    backend.refresh();
+    backend.unlock(QStringLiteral("x"));
+    runner.exitCode = 12;
+    runner.emitWhenReady();
+    waitFor([&] { return backend.errorKind() == QStringLiteral("wrongPassword"); });
+    grab(window, output, QStringLiteral("error"));
+
+    // Create form, help, settings.
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
+                              Q_ARG(QVariant, QStringLiteral("create")));
+    grab(window, output, QStringLiteral("create-form"));
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
+                              Q_ARG(QVariant, QStringLiteral("")));
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showHelp");
+    grab(window, output, QStringLiteral("help"));
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showHelp");
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
+    grab(window, output, QStringLiteral("settings"));
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
+
+    // No vault.
+    config.clearVault();
+    backend.refresh();
+    grab(window, output, QStringLiteral("no-vault"));
+
+    return 0;
+}

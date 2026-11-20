@@ -1,0 +1,36 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+Rectangle {
+    id: root
+    visible: backend.busy
+    color: theme.background
+
+    property string label: {
+        switch (backend.busyAction) {
+        case "unlock": return qsTr("Unlocking…")
+        case "lock": return qsTr("Locking…")
+        case "create": return qsTr("Creating…")
+        case "repair": return qsTr("Repairing…")
+        default: return qsTr("Please wait…")
+        }
+    }
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        spacing: 16
+        BusyIndicator {
+            Layout.alignment: Qt.AlignHCenter
+            running: root.visible
+            Material.accent: theme.accent
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            color: theme.foreground
+            font.pixelSize: 15
+            text: root.label
+        }
+    }
+}

@@ -1,0 +1,327 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import "components"
+
+ApplicationWindow {
+    id: win
+    width: 900
+    height: 640
+    minimumWidth: 720
+    minimumHeight: 520
+    visible: true
+    title: qsTr("Vault")
+    color: theme.background
+
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.roundedScale: theme.radius
+
+    property string formMode: ""
+    property bool helpVisible: false
+    property bool settingsVisible: false
+    property bool quitVisible: false
+    property bool lockBlockedVisible: false
+    property bool quitAfterLock: false
+    property bool allowClose: false
+    property bool textInputActive: backend.textInputActive
+    property bool modalOpen: win.helpVisible || win.settingsVisible || win.quitVisible ||
+                             win.lockBlockedVisible || backend.busy
+
+    function showHelp() { win.helpVisible = !win.helpVisible }
+    function showSettings() { win.settingsVisible = !win.settingsVisible }
+
+    function showForm(mode) {
+        win.formMode = mode
+        if (mode === "create") {
+            form.prefills(backend.suggestedCipher || "~/.vault_cipher",
+                          backend.suggestedMount || "~/Vault", "")
+        } else {
+            form.prefills(backend.cipherDir, backend.mountDir, backend.vaultName)
+        }
+        form.focusFirst()
+    }
+    function closeForm() {
+        win.formMode = ""
+        backend.clearError()
+    }
+    function primaryAction() {
+        if (backend.state === "locked") lockedView.submit()
+        else if (backend.state === "unlocked") unlockedView.openFolder()
+    }
+    function requestQuit() {
+        if (backend.busy)
+            return
+        if (backend.state === "unlocked") {
+            win.quitAfterLock = true
+            win.quitVisible = true
+            return
+        }
+        win.allowClose = true
+        win.close()
+    }
+    function toastText(kind, detail) {
+        switch (kind) {
+        case "created": return qsTr("Vault created")
+        case "locked": return qsTr("Vault locked")
+        case "copied": return qsTr("Copied")
+        case "installed": return qsTr("gocryptfs installed")
+        default: return detail
+        }
+    }
+
+    onClosing: (close) => {
+        if (win.allowClose) {
+            close.accepted = true
+            return
+        }
+        if (backend.busy) {
+            close.accepted = false
+            return
+        }
+        if (backend.state === "unlocked") {
+            close.accepted = false
+            win.quitAfterLock = true
+            win.quitVisible = true
+            return
+        }
+        close.accepted = true
+    }
+
+    Shortcut {
+        sequence: "Space"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen && win.formMode === ""
+        onActivated: win.primaryAction()
+    }
+    Shortcut {
+        sequence: "Return"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen && backend.state === "locked" && win.formMode === ""
+        onActivated: lockedView.submit()
+    }
+    Shortcut {
+        sequence: "L"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen && backend.state === "unlocked"
+        onActivated: backend.lock()
+    }
+    Shortcut {
+        sequence: "O"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen && backend.state === "unlocked"
+        onActivated: backend.openVaultFolder()
+    }
+    Shortcut {
+        sequence: "C"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen && win.formMode === ""
+        onActivated: win.showForm("create")
+    }
+    Shortcut {
+        sequence: "E"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen && win.formMode === ""
+        onActivated: backend.hasVault ? win.showForm("open") : win.showForm("open")
+    }
+    Shortcut {
+        sequence: "S"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen
+        onActivated: win.settingsVisible = true
+    }
+    Shortcut {
+        sequence: "?"
+        context: Qt.ApplicationShortcut
+        enabled: !win.modalOpen
+        onActivated: win.helpVisible = !win.helpVisible
+    }
+    Shortcut {
+        sequence: "F1"
+        context: Qt.ApplicationShortcut
+        enabled: !win.modalOpen
+        onActivated: win.helpVisible = !win.helpVisible
+    }
+    Shortcut {
+        sequence: "Esc"
+        context: Qt.ApplicationShortcut
+        onActivated: {
+            if (win.helpVisible) win.helpVisible = false
+            else if (win.settingsVisible) win.settingsVisible = false
+            else if (win.lockBlockedVisible) {
+                win.lockBlockedVisible = false
+                win.quitAfterLock = false
+            } else if (win.quitVisible) {
+                win.quitVisible = false
+                win.quitAfterLock = false
+            } else if (win.formMode !== "") win.closeForm()
+            else backend.clearError()
+        }
+    }
+    Shortcut {
+        sequence: "Q"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen
+        onActivated: win.requestQuit()
+    }
+
+    Item {
+        anchors.fill: parent
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            HeaderBar {
+                Layout.fillWidth: true
+                title: backend.hasVault ? backend.vaultName : qsTr("Vault")
+                statusText: backend.state === "unlocked" ? qsTr("Unlocked")
+                            : backend.state === "unlocking" ? qsTr("Unlocking…")
+                            : backend.state === "locking" ? qsTr("Locking…")
+                            : backend.state === "broken" ? qsTr("Needs repair")
+                            : qsTr("Locked")
+                statusTone: backend.state === "unlocked" ? "success"
+                            : backend.state === "broken" ? "danger"
+                            : backend.state === "unlocking" || backend.state === "locking" ? "warning" : "muted"
+                onHelpRequested: win.helpVisible = true
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Layout.margins: 16
+
+                SetupBanner {
+                    Layout.fillWidth: true
+                    visible: !backend.gocryptfsAvailable || !backend.fuseAvailable
+                    onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
+                }
+                ErrorBanner {
+                    id: errorBanner
+                    Layout.fillWidth: true
+                    visible: backend.errorKind.length > 0
+                }
+            }
+
+            StackLayout {
+                id: views
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: win.formMode === "create" || win.formMode === "open" ? 3
+                              : backend.state === "unlocked" ? 2
+                              : backend.hasVault ? 1 : 0
+
+                NoVaultView {
+                    id: noVaultView
+                    onCreateRequested: win.showForm("create")
+                    onOpenRequested: win.showForm("open")
+                    onUseExistingRequested: {
+                        backend.openVault(backend.suggestedCipher, backend.suggestedMount, "")
+                        backend.dismissExistingNotice()
+                    }
+                    onForgetRequested: backend.forgetVault()
+                }
+                LockedView {
+                    id: lockedView
+                    onChangeRequested: win.showForm("open")
+                    onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
+                }
+                UnlockedView {
+                    id: unlockedView
+                    onLockRequested: backend.lock()
+                    onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
+                }
+                VaultForm {
+                    id: form
+                    mode: win.formMode
+                    onCancelRequested: win.closeForm()
+                    onCreated: (cipher, mount, name, password) => {
+                        backend.createVault(cipher, mount, name, password)
+                        if (!backend.busy) win.closeForm()
+                    }
+                    onOpened: (cipher, mount, name) => {
+                        backend.openVault(cipher, mount, name)
+                        win.closeForm()
+                    }
+                }
+            }
+        }
+
+        BusyOverlay { anchors.fill: parent }
+
+        SettingsDialog {
+            id: settingsDialog
+            visible: win.settingsVisible
+            onForgetRequested: {
+                backend.forgetVault()
+                win.settingsVisible = false
+            }
+            onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
+        }
+        HelpOverlay {
+            id: helpOverlay
+            visible: win.helpVisible
+        }
+        QuitDialog {
+            id: quitDialog
+            visible: win.quitVisible
+            onLockAndQuitRequested: {
+                win.quitVisible = false
+                backend.lock()
+            }
+            onCancelled: {
+                win.quitVisible = false
+                win.quitAfterLock = false
+            }
+        }
+        LockBlockedDialog {
+            id: lockBlockedDialog
+            visible: win.lockBlockedVisible
+            onRetryRequested: {
+                win.lockBlockedVisible = false
+                backend.lock()
+            }
+            onForceRequested: {
+                win.lockBlockedVisible = false
+                backend.forceLock()
+            }
+            onCancelled: {
+                win.lockBlockedVisible = false
+                win.quitAfterLock = false
+            }
+        }
+        Toast { id: toast }
+    }
+
+    Connections {
+        target: backend
+        function onStateChanged() {
+            if (win.quitAfterLock && backend.state === "locked" && !backend.busy) {
+                win.allowClose = true
+                win.close()
+            }
+            if (backend.state === "unlocked" && form.mode !== "")
+                win.formMode = ""
+        }
+        function onLockBlocked() { win.lockBlockedVisible = true }
+        function onDirectoryPicked(purpose, path) {
+            if (win.formMode !== "")
+                form.setPath(purpose, path)
+        }
+        function onPickFailed(purpose, message) { toast.show(message) }
+        function onToast(kind, detail) { toast.show(win.toastText(kind, detail)) }
+        function onActivateRequested() {
+            win.showNormal()
+            win.raise()
+            win.requestActivate()
+        }
+    }
+
+    Component.onCompleted: {
+        if (backend.state === "locked")
+            lockedView.focusPassword()
+    }
+}

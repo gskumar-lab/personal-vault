@@ -1,0 +1,110 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+Dialog {
+    id: root
+    title: qsTr("The vault is in use")
+    modal: true
+    focus: true
+    width: Math.min(520, parent ? parent.width - 32 : 520)
+    height: Math.min(480, parent ? parent.height - 32 : 480)
+    standardButtons: Dialog.NoButton
+    padding: 20
+
+    signal retryRequested()
+    signal forceRequested()
+    signal cancelled()
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 10
+
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: theme.foreground
+            text: qsTr("Close the apps using the vault and try again.")
+        }
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: theme.muted
+            font.pixelSize: 12
+            text: backend.holderCount > backend.holders.length
+                  ? qsTr("%1 processes are using the vault.").arg(backend.holderCount)
+                  : ""
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            color: theme.surface
+            border.width: 1
+            border.color: theme.elevated
+            radius: Math.min(4, theme.radius)
+
+            ListView {
+                anchors.fill: parent
+                anchors.margins: 8
+                clip: true
+                model: backend.holders
+                delegate: Item {
+                    width: ListView.view.width
+                    height: 36
+                    RowLayout {
+                        anchors.fill: parent
+                        Label {
+                            text: modelData.pid
+                            color: theme.muted
+                            font.family: "monospace"
+                            font.pixelSize: 12
+                            Layout.preferredWidth: 56
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: modelData.name
+                            color: theme.foreground
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+        }
+
+        CheckBox {
+            id: understood
+            Layout.fillWidth: true
+            text: qsTr("I understand")
+            checked: false
+        }
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: theme.warning
+            font.pixelSize: 12
+            text: qsTr("A forced unmount can interrupt apps and lose unsaved data.")
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Button {
+                text: qsTr("Retry")
+                onClicked: root.retryRequested()
+            }
+            Button {
+                text: qsTr("Force lock")
+                enabled: understood.checked
+                onClicked: root.forceRequested()
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                flat: true
+                text: qsTr("Cancel")
+                onClicked: root.cancelled()
+            }
+        }
+    }
+}

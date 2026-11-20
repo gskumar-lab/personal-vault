@@ -1,0 +1,39 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+RowLayout {
+    id: root
+    spacing: 8
+
+    property string labelText: ""
+    property string pathText: ""
+    signal copied()
+
+    Label {
+        text: root.labelText
+        color: theme.muted
+        font.pixelSize: 13
+        Layout.preferredWidth: 62
+    }
+    TextInput {
+        Layout.fillWidth: true
+        text: root.pathText
+        color: theme.foreground
+        font.pixelSize: 13
+        font.family: "monospace"
+        readOnly: true
+        selectByMouse: true
+        Accessible.name: root.labelText + " " + root.pathText
+    }
+    ToolButton {
+        text: qsTr("Copy")
+        flat: true
+        Accessible.name: qsTr("Copy")
+        onClicked: {
+            backend.copyToClipboard(root.pathText)
+            root.copied()
+        }
+    }
+}

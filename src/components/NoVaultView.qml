@@ -1,0 +1,120 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+Rectangle {
+    id: root
+    color: "transparent"
+
+    signal createRequested()
+    signal openRequested()
+    signal useExistingRequested()
+    signal forgetRequested()
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: Math.min(520, parent.width - 48)
+        spacing: 14
+
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            text: "🔒"
+            font.pixelSize: 52
+            Accessible.name: qsTr("No vault")
+        }
+        Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: theme.foreground
+            font.pixelSize: 26
+            font.bold: true
+            text: backend.vaultMissing ? qsTr("Vault not found") : qsTr("No vault here")
+        }
+        Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: theme.muted
+            font.pixelSize: 14
+            text: backend.vaultMissing
+                  ? qsTr("The vault folder may be on an unmounted drive.")
+                  : qsTr("Create a new encrypted vault or open one that already exists.")
+        }
+
+        Rectangle {
+            visible: backend.existingVaultDetected
+            Layout.fillWidth: true
+            radius: Math.min(4, theme.radius)
+            color: theme.elevated
+            border.width: 1
+            border.color: theme.accent
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: theme.foreground
+                    text: qsTr("Existing vault found")
+                }
+                Button {
+                    flat: true
+                    text: qsTr("Use it")
+                    onClicked: root.useExistingRequested()
+                }
+                Button {
+                    flat: true
+                    text: qsTr("Dismiss")
+                    onClicked: backend.dismissExistingNotice()
+                }
+            }
+        }
+
+        Rectangle {
+            visible: backend.legacyImported
+            Layout.fillWidth: true
+            radius: Math.min(4, theme.radius)
+            color: theme.elevated
+            border.width: 1
+            border.color: theme.accent
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: theme.foreground
+                    text: qsTr("Imported locations from gocryptfs-tui.")
+                }
+                Button {
+                    flat: true
+                    text: qsTr("Dismiss")
+                    onClicked: backend.dismissLegacyNotice()
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 10
+            Button {
+                text: qsTr("Create a vault")
+                onClicked: root.createRequested()
+            }
+            Button {
+                flat: true
+                text: qsTr("Open an existing vault")
+                onClicked: root.openRequested()
+            }
+        }
+        Button {
+            visible: backend.vaultMissing
+            Layout.alignment: Qt.AlignHCenter
+            flat: true
+            text: qsTr("Forget vault")
+            onClicked: root.forgetRequested()
+        }
+    }
+}
