@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
     if (Cli::isCliRequest(arguments)) {
         QCoreApplication app(argc, argv);
         app.setApplicationName(QStringLiteral("gocryptfs-ui"));
-        app.setApplicationVersion(QStringLiteral("0.1.0"));
+        app.setApplicationVersion(QStringLiteral("0.1.1"));
         return Cli::run(arguments);
     }
 
@@ -85,7 +85,7 @@ int main(int argc, char *argv[]) {
     QGuiApplication::setDesktopFileName(QStringLiteral("gocryptfs-ui"));
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("gocryptfs-ui"));
-    app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setApplicationVersion(QStringLiteral("0.1.1"));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("gocryptfs-ui"),
                                        QIcon(QStringLiteral(":/gocryptfs-ui.svg"))));
 

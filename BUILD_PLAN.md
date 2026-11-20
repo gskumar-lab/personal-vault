@@ -253,7 +253,7 @@ Order matters:
    - `gocryptfs-ui status [--json]`, `doctor [--json]`, `--version` → CLI,
      no GUI, no display required.
 2. Create `QGuiApplication`.
-3. `setApplicationName("gocryptfs-ui")`, `setApplicationVersion("0.1.0")`,
+3. `setApplicationName("gocryptfs-ui")`, `setApplicationVersion("0.1.1")`,
    `setDesktopFileName("gocryptfs-ui")`, `setWindowIcon(...)`.
    Use the installed theme icon, with `:/gocryptfs-ui.svg` as fallback.
 4. `QQuickStyle::setStyle("Material")` before the engine.
@@ -1127,7 +1127,7 @@ fusermount3 -uz /home/user/Vault   # lazy, only with confirmation
 
 ```sh
 pkgname=gocryptfs-ui
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='Unlock encrypted gocryptfs vaults from the desktop'
 arch=('x86_64' 'aarch64')

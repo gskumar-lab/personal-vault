@@ -86,7 +86,7 @@ public:
     QString suggestedCipher() const;
     QString suggestedMount() const;
     int lastExitCode() const { return m_lastExitCode; }
-    QString appVersion() const { return QStringLiteral("0.1.0"); }
+    QString appVersion() const { return QStringLiteral("0.1.1"); }
     bool textInputActive() const { return m_textInputActive; }
     void setTextInputActive(bool active);
 
