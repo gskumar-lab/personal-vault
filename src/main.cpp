@@ -35,7 +35,12 @@ void disableCoreDumps() {
 int main(int argc, char *argv[]) {
     disableCoreDumps();
 
-    const QStringList arguments = QCoreApplication::arguments();
+    // QCoreApplication::arguments() is not available until an application
+    // object exists; build the CLI view of argv before choosing GUI vs CLI.
+    QStringList arguments;
+    arguments.reserve(argc);
+    for (int i = 0; i < argc; ++i)
+        arguments.append(QString::fromLocal8Bit(argv[i]));
     if (Cli::isCliRequest(arguments)) {
         QCoreApplication app(argc, argv);
         app.setApplicationName(QStringLiteral("gocryptfs-ui"));

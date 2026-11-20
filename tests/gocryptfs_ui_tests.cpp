@@ -191,6 +191,16 @@ private slots:
         QCOMPARE(GocryptfsRunner::mapExitCode(22), QStringLiteral("passwordEmpty"));
     }
 
+    void cliRequestDetection() {
+        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("--version")}));
+        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("status")}));
+        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("doctor"),
+                                   QStringLiteral("--json")}));
+        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("askpass"),
+                                   QStringLiteral("/tmp/sock")}));
+        QVERIFY(!Cli::isCliRequest({QStringLiteral("gocryptfs-ui")}));
+    }
+
     void lsofParsing() {
         const QByteArray output = QByteArray("p") + QByteArray::number(QCoreApplication::applicationPid()) +
                                   "\ncsshd\nn/mount/file\n";
