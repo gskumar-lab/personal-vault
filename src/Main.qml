@@ -16,6 +16,8 @@ ApplicationWindow {
 
     Material.theme: Material.Dark
     Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
     Material.roundedScale: theme.radius
 
     property string formMode: ""
@@ -189,19 +191,28 @@ ApplicationWindow {
                             : backend.state === "unlocking" ? qsTr("Unlocking…")
                             : backend.state === "locking" ? qsTr("Locking…")
                             : backend.state === "broken" ? qsTr("Needs repair")
+                            : backend.state === "noVault" ? (backend.vaultMissing
+                                                             ? qsTr("Vault missing") : qsTr("No vault"))
                             : qsTr("Locked")
                 statusTone: backend.state === "unlocked" ? "success"
                             : backend.state === "broken" ? "danger"
+                            : backend.state === "noVault" ? (backend.vaultMissing ? "warning" : "muted")
                             : backend.state === "unlocking" || backend.state === "locking" ? "warning" : "muted"
                 onHelpRequested: win.helpVisible = true
             }
 
             ColumnLayout {
+                id: bannerArea
                 Layout.fillWidth: true
+                // Without an explicit false this nested layout claims all
+                // remaining height and pushes the views down to nothing.
+                Layout.fillHeight: false
+                visible: setupBanner.visible || errorBanner.visible
                 spacing: 8
-                Layout.margins: 16
+                Layout.margins: visible ? 16 : 0
 
                 SetupBanner {
+                    id: setupBanner
                     Layout.fillWidth: true
                     visible: !backend.gocryptfsAvailable || !backend.fuseAvailable
                     onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
@@ -213,16 +224,18 @@ ApplicationWindow {
                 }
             }
 
-            StackLayout {
+            Item {
                 id: views
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                currentIndex: win.formMode === "create" || win.formMode === "open" ? 3
-                              : backend.state === "unlocked" ? 2
-                              : backend.hasVault && !backend.vaultMissing ? 1 : 0
+                property int currentIndex: win.formMode === "create" || win.formMode === "open" ? 3
+                                          : backend.state === "unlocked" ? 2
+                                          : backend.hasVault && !backend.vaultMissing ? 1 : 0
 
                 NoVaultView {
                     id: noVaultView
+                    anchors.fill: parent
+                    visible: views.currentIndex === 0
                     onCreateRequested: win.showForm("create")
                     onOpenRequested: win.showForm("open")
                     onUseExistingRequested: {
@@ -236,16 +249,22 @@ ApplicationWindow {
                 }
                 LockedView {
                     id: lockedView
+                    anchors.fill: parent
+                    visible: views.currentIndex === 1
                     onChangeRequested: win.showForm("open")
                     onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
                 }
                 UnlockedView {
                     id: unlockedView
+                    anchors.fill: parent
+                    visible: views.currentIndex === 2
                     onLockRequested: backend.lock()
                     onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
                 }
                 VaultForm {
                     id: form
+                    anchors.fill: parent
+                    visible: views.currentIndex === 3
                     mode: win.formMode
                     onCancelRequested: win.closeForm()
                     onCreated: (cipher, mount, name, password) => {

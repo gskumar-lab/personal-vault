@@ -36,46 +36,53 @@ Rectangle {
 
         Rectangle {
             Layout.fillWidth: true
+            implicitHeight: cardLayout.implicitHeight + 36
             radius: Math.min(4, theme.radius)
             color: theme.surface
             border.width: 1
             border.color: theme.elevated
 
             ColumnLayout {
-                anchors.fill: parent
+                id: cardLayout
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 18
                 spacing: 12
 
                 PathRow {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     labelText: qsTr("Cipher")
                     pathText: backend.cipherDir
                     onCopied: root.toast("copied", "")
                 }
                 PathRow {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     labelText: qsTr("Mount")
                     pathText: backend.mountDir
                     onCopied: root.toast("copied", "")
                 }
 
-                Rectangle {
+                ErrorBanner {
                     Layout.fillWidth: true
                     visible: backend.errorKind.length > 0
-                    implicitHeight: errorBanner.implicitHeight
-                    color: "transparent"
-                    ErrorBanner { id: errorBanner; anchors.fill: parent }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
+                    implicitHeight: brokenLayout.implicitHeight + 28
                     visible: backend.state === "broken"
                     radius: Math.min(4, theme.radius)
                     color: theme.danger
                     border.width: 1
                     border.color: theme.danger
                     ColumnLayout {
-                        anchors.fill: parent
+                        id: brokenLayout
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         anchors.margins: 14
                         spacing: 8
                         Label {
@@ -93,6 +100,7 @@ Rectangle {
                         }
                         Button {
                             text: qsTr("Repair")
+                            highlighted: true
                             onClicked: backend.repairMount()
                         }
                     }
@@ -100,6 +108,7 @@ Rectangle {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     visible: backend.state !== "broken"
                     spacing: 8
                     PasswordField {
@@ -111,16 +120,21 @@ Rectangle {
 
                 Button {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     visible: backend.state !== "broken"
                     text: qsTr("Unlock vault")
+                    highlighted: true
                     enabled: !backend.busy
                     onClicked: root.submit()
                 }
             }
         }
 
+        Item { Layout.fillHeight: true }
+
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: 10
             Label {
                 Layout.fillWidth: true

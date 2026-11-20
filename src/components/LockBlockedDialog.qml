@@ -13,6 +13,11 @@ Dialog {
     standardButtons: Dialog.NoButton
     padding: 20
 
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
     signal retryRequested()
     signal forceRequested()
     signal cancelled()
@@ -89,12 +94,16 @@ Dialog {
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: 8
             Button {
                 text: qsTr("Retry")
+                highlighted: true
                 onClicked: root.retryRequested()
             }
             Button {
+                flat: true
+                Material.foreground: theme.danger
                 text: qsTr("Force lock")
                 enabled: understood.checked
                 onClicked: root.forceRequested()

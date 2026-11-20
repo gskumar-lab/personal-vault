@@ -12,11 +12,18 @@ Dialog {
     standardButtons: Dialog.NoButton
     padding: 20
 
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
     signal forgetRequested()
     signal cancelled()
 
+    // Auto-sized dialogs need a width-only layout; anchoring to the parent
+    // would collapse the content and leave only the title visible.
     ColumnLayout {
-        anchors.fill: parent
+        width: parent.width
         spacing: 14
         Label {
             Layout.fillWidth: true
@@ -35,6 +42,8 @@ Dialog {
             Layout.fillWidth: true
             spacing: 8
             Button {
+                flat: true
+                Material.foreground: theme.danger
                 text: qsTr("Forget vault")
                 onClicked: root.forgetRequested()
             }

@@ -47,12 +47,16 @@ Rectangle {
         Rectangle {
             visible: backend.existingVaultDetected
             Layout.fillWidth: true
+            implicitHeight: existingRow.implicitHeight + 24
             radius: Math.min(4, theme.radius)
             color: theme.elevated
             border.width: 1
             border.color: theme.accent
             RowLayout {
-                anchors.fill: parent
+                id: existingRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 12
                 Label {
                     Layout.fillWidth: true
@@ -76,12 +80,16 @@ Rectangle {
         Rectangle {
             visible: backend.legacyImported
             Layout.fillWidth: true
+            implicitHeight: legacyRow.implicitHeight + 24
             radius: Math.min(4, theme.radius)
             color: theme.elevated
             border.width: 1
             border.color: theme.accent
             RowLayout {
-                anchors.fill: parent
+                id: legacyRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 12
                 Label {
                     Layout.fillWidth: true
@@ -102,6 +110,7 @@ Rectangle {
             spacing: 10
             Button {
                 text: qsTr("Create a vault")
+                highlighted: true
                 onClicked: root.createRequested()
             }
             Button {

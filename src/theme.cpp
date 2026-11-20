@@ -117,7 +117,10 @@ void Theme::reload() {
         {&m_surface, "dark_background", "#17171a"},
         {&m_elevated, "lighter_background", "#222226"},
         {&m_foreground, "foreground", "#f5f5f5"},
-        {&m_muted, "muted", "#8a8a8f"},
+        // Omarchy's `muted` swatch can be too dark against elevated surfaces;
+        // its light foreground keeps secondary text readable without using
+        // the full-strength foreground.
+        {&m_muted, "light_foreground", "#8a8a8f"},
         {&m_danger, "red", "#ff5f57"},
         {&m_success, "green", "#34c759"},
         {&m_warning, "yellow", "#ffb020"},

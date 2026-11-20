@@ -40,6 +40,7 @@ Rectangle {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     Rectangle {
                         width: 10
                         height: 10
@@ -56,6 +57,7 @@ Rectangle {
 
                 PathRow {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     labelText: qsTr("Mount")
                     pathText: backend.mountDir
                     onCopied: root.toast("copied", "")
@@ -73,7 +75,9 @@ Rectangle {
 
                 Button {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     text: qsTr("Open in Files")
+                    highlighted: true
                     onClicked: root.openFolder()
                 }
                 Button {

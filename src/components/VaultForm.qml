@@ -76,7 +76,9 @@ Rectangle {
                 contentWidth: width
                 contentHeight: form.implicitHeight
                 clip: true
+                boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.VerticalFlick
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                 ColumnLayout {
                     id: form
@@ -101,6 +103,7 @@ Rectangle {
                     }
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         TextField {
                             id: mountField
                             Layout.fillWidth: true
@@ -125,6 +128,7 @@ Rectangle {
                     }
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         Button {
                             flat: true
                             text: qsTr("Browse…")
@@ -145,22 +149,28 @@ Rectangle {
                         id: passwordField
                         visible: root.mode === "create"
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         onAccepted: root.submit()
                     }
                     PasswordField {
                         id: repeatField
                         visible: root.mode === "create"
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         onAccepted: root.submit()
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
+                        implicitHeight: warningLayout.implicitHeight + 24
                         visible: root.mode === "create"
                         radius: Math.min(4, theme.radius)
                         color: theme.elevated
                         ColumnLayout {
-                            anchors.fill: parent
+                            id: warningLayout
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
                             anchors.margins: 12
                             spacing: 4
                             Label {
@@ -201,10 +211,13 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: 10
             Button {
                 Layout.fillWidth: true
+                Layout.fillHeight: false
                 text: root.mode === "create" ? qsTr("Create") : qsTr("Open")
+                highlighted: true
                 enabled: !backend.busy && root.validation.ok === true
                 onClicked: root.submit()
             }
@@ -217,6 +230,7 @@ Rectangle {
         Label {
             id: errorText
             Layout.fillWidth: true
+            visible: text.length > 0
             color: theme.danger
             font.pixelSize: 12
             text: ""

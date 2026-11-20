@@ -24,8 +24,10 @@
 
 namespace {
 void settle() {
-    for (int i = 0; i < 12; ++i)
-        QTest::qWait(30);
+    // Dialogs animate in, and the offscreen render loop advances those
+    // animations more slowly than a live compositor.
+    for (int i = 0; i < 20; ++i)
+        QTest::qWait(50);
 }
 
 void grab(QQuickWindow *window, const QString &directory, const QString &name) {
@@ -111,6 +113,7 @@ int main(int argc, char **argv) {
     grab(window, output, QStringLiteral("error"));
 
     // Create form, help, settings.
+    backend.clearError();
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
                               Q_ARG(QVariant, QStringLiteral("create")));
     grab(window, output, QStringLiteral("create-form"));
@@ -135,9 +138,8 @@ int main(int argc, char **argv) {
     backend.refresh();
     grab(window, output, QStringLiteral("vault-missing"));
 
-    // No vault.
-    config.clearVault();
-    backend.refresh();
+    // No vault (through the same backend path the Forget dialog uses).
+    backend.forgetVault();
     grab(window, output, QStringLiteral("no-vault"));
 
     return 0;

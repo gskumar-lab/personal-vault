@@ -603,12 +603,14 @@ private slots:
         QDir(dir.path()).mkpath(QStringLiteral("theme"));
         QFile colors(dir.path() + QStringLiteral("/theme/colors.toml"));
         QVERIFY(colors.open(QIODevice::WriteOnly));
-        colors.write("accent = \"#112233\"\nbackground = \"#010203\"\nred = \"#ff0000\"\n");
+        colors.write("accent = \"#112233\"\nbackground = \"#010203\"\nred = \"#ff0000\"\n"
+                     "muted = \"#020202\"\nlight_foreground = \"#aabbcc\"\n");
         colors.close();
         Theme theme(dir.path());
         QCOMPARE(theme.accent(), QStringLiteral("#112233"));
         QCOMPARE(theme.background(), QStringLiteral("#010203"));
         QCOMPARE(theme.danger(), QStringLiteral("#ff0000"));
+        QCOMPARE(theme.muted(), QStringLiteral("#aabbcc"));
         QCOMPARE(theme.accentForeground(), QStringLiteral("white"));
 
         const QString response = dir.path() + QStringLiteral("/response.json");

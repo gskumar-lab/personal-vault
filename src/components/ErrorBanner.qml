@@ -8,17 +8,24 @@ import "../strings.js" as Strings
 Rectangle {
     id: root
     implicitHeight: content.implicitHeight + 20
-    radius: Math.min(4, theme.radius)
-    color: theme.danger
-    opacity: 0.16
-    border.width: 1
-    border.color: theme.danger
+    color: "transparent"
 
     property string code: backend.errorKind
     property string detail: backend.errorDetail
 
-    RowLayout {
+    Rectangle {
         anchors.fill: parent
+        radius: Math.min(4, theme.radius)
+        color: theme.danger
+        opacity: 0.16
+        border.width: 1
+        border.color: theme.danger
+    }
+
+    RowLayout {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: 10
         spacing: 10
         ColumnLayout {

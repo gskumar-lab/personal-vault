@@ -15,7 +15,9 @@ Rectangle {
 
     ColumnLayout {
         id: content
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: 12
         spacing: 8
         Label {
@@ -42,6 +44,7 @@ Rectangle {
             Button {
                 visible: !backend.gocryptfsAvailable
                 text: qsTr("Open terminal to install")
+                highlighted: true
                 onClicked: backend.launchInstaller()
             }
             Button {

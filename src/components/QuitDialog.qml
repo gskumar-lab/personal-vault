@@ -12,11 +12,18 @@ Dialog {
     standardButtons: Dialog.NoButton
     padding: 20
 
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
     signal lockAndQuitRequested()
     signal cancelled()
 
+    // Width-only content lets the dialog derive its height from the labels and
+    // buttons.
     ColumnLayout {
-        anchors.fill: parent
+        width: parent.width
         spacing: 14
         Label {
             Layout.fillWidth: true
@@ -29,6 +36,7 @@ Dialog {
             spacing: 8
             Button {
                 text: qsTr("Lock and quit")
+                highlighted: true
                 onClicked: root.lockAndQuitRequested()
             }
             Button {

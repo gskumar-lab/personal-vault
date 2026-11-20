@@ -12,6 +12,11 @@ Dialog {
     standardButtons: Dialog.Close
     padding: 20
 
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
     readonly property var rows: [
         [qsTr("Primary action"), "Space"],
         [qsTr("Submit"), "Enter"],
@@ -25,8 +30,10 @@ Dialog {
         [qsTr("Quit"), "Q"]
     ]
 
+    // Let the dialog size itself from the rows instead of anchoring content to
+    // the parent, which would clip the shortcut list.
     ColumnLayout {
-        anchors.fill: parent
+        width: parent.width
         spacing: 6
         Repeater {
             model: root.rows
