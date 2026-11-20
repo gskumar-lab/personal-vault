@@ -25,6 +25,8 @@ function errorText(code) {
     case "differentVaultMounted": return qsTr("A different vault is mounted at %1.");
     case "alreadyMountedElsewhere": return qsTr("The vault is already mounted at %1.");
     case "brokenMount": return qsTr("The mount is stale.");
+    case "notGocryptfsMount": return qsTr("Refusing to unmount a folder that is not a gocryptfs vault.");
+    case "sessionLockDeferred": return qsTr("The screen locked during an operation. Locking now.");
     case "configCorrupt": return qsTr("The configuration file is damaged.");
     case "configUnreadable": return qsTr("Permission denied.");
     case "repairFailed": return qsTr("Repair failed.");

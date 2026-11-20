@@ -36,6 +36,8 @@ public:
 
     // Imports the legacy shell config once. Never sources or executes it.
     void importLegacyIfNeeded();
+    // Test seam: production always uses the hardcoded legacy path below.
+    void setLegacyConfigPath(const QString &path) { m_legacyPath = path; }
     bool legacyImported() const { return m_legacyImported; }
     void setLegacyImported(bool imported);
     bool existingVaultDetected() const { return m_existingVaultDetected; }
@@ -57,6 +59,7 @@ private:
 
     QString m_directory;
     QString m_path;
+    QString m_legacyPath;
     bool m_loaded = false;
     QVariantMap m_vault;
     QVariantMap m_settings;

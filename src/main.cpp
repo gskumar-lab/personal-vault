@@ -7,9 +7,13 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSocketNotifier>
 #include <QUrl>
 
+#include <csignal>
+#include <fcntl.h>
 #include <sys/resource.h>
+#include <unistd.h>
 
 #include "backend.h"
 #include "cli.h"
@@ -29,6 +33,33 @@ void disableCoreDumps() {
     limit.rlim_cur = 0;
     limit.rlim_max = 0;
     setrlimit(RLIMIT_CORE, &limit);
+}
+
+// A self-pipe keeps the signal handler async-signal-safe: it only writes one
+// byte, and Qt handles the real work on the event loop.
+int signalPipe[2] = {-1, -1};
+
+void exitSignalHandler(int) {
+    const char byte = 1;
+    const ssize_t written = ::write(signalPipe[1], &byte, 1);
+    Q_UNUSED(written);
+}
+
+bool installExitSignalHandlers() {
+    if (::pipe(signalPipe) != 0)
+        return false;
+    // The write end stays open in this process, so a draining read must not
+    // block waiting for EOF. Drain the nonblocking read end instead.
+    const int flags = ::fcntl(signalPipe[0], F_GETFL, 0);
+    if (flags >= 0)
+        ::fcntl(signalPipe[0], F_SETFL, flags | O_NONBLOCK);
+    struct sigaction action {};
+    action.sa_handler = exitSignalHandler;
+    sigemptyset(&action.sa_mask);
+    sigaction(SIGINT, &action, nullptr);
+    sigaction(SIGTERM, &action, nullptr);
+    sigaction(SIGHUP, &action, nullptr);
+    return true;
 }
 }  // namespace
 
@@ -72,6 +103,19 @@ int main(int argc, char *argv[]) {
     PortalFilePicker picker;
     SessionMonitor session;
     Backend backend(&config, &runner, &mountTable, &notifier, &picker, &session);
+
+    // SIGINT/SIGTERM/SIGHUP lock the vault before the app exits, matching the
+    // legacy trap. PDEATHSIG remains the backstop for SIGKILL.
+    QObject::connect(&backend, &Backend::quitRequested, &app, &QGuiApplication::quit);
+    if (installExitSignalHandlers()) {
+        auto *exitSignals = new QSocketNotifier(signalPipe[0], QSocketNotifier::Read, &app);
+        QObject::connect(exitSignals, &QSocketNotifier::activated, &app, [&backend] {
+            char buffer[16];
+            while (::read(signalPipe[0], buffer, sizeof(buffer)) > 0) {
+            }
+            backend.exitGracefully();
+        });
+    }
 
     config.load();
     config.importLegacyIfNeeded();

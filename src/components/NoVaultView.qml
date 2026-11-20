@@ -11,6 +11,7 @@ Rectangle {
     signal openRequested()
     signal useExistingRequested()
     signal forgetRequested()
+    signal quitRequested()
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -107,6 +108,11 @@ Rectangle {
                 flat: true
                 text: qsTr("Open an existing vault")
                 onClicked: root.openRequested()
+            }
+            Button {
+                flat: true
+                text: qsTr("Quit")
+                onClicked: root.quitRequested()
             }
         }
         Button {

@@ -40,17 +40,22 @@ It never uses `pkexec`.
   directory. If the mount is busy, holder processes are shown and a force/lazy
   unmount requires explicit confirmation.
 - **Repair** handles stale FUSE mounts (“Transport endpoint is not connected”)
-  without touching encrypted data.
+  without touching encrypted data, and refuses to unmount a path that is not a
+  gocryptfs mount.
 - **Change locations** validates that the two paths are separate, writable,
   and not system directories.
-- **Forget** removes only this app’s configuration; the vault and the legacy
-  config are untouched.
-- **Quit** always locks first. A running decryptor is also stopped with
-  `PDEATHSIG` if the app dies unexpectedly.
+- **Forget** asks for confirmation, locks the vault first if it is mounted, and
+  then removes only this app’s configuration; the vault and the legacy config
+  are untouched. A configured vault whose folder has disappeared shows a
+  **Vault not found** view with a Forget action.
+- **Quit** always locks first, including on `SIGINT`, `SIGTERM`, and `SIGHUP`.
+  A failed lock raises a critical notification. A running decryptor is also
+  stopped with `PDEATHSIG` if the app dies unexpectedly.
 
-Configuration lives at `~/.config/gocryptfs-ui/config.json`. The legacy config
-at `~/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf` is imported once and never
-modified.
+Configuration lives at `${XDG_CONFIG_HOME:-$HOME/.config}/gocryptfs-ui/config.json`.
+The legacy config at `~/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf` is
+imported once and never modified. A corrupt config is preserved until your next
+explicit save.
 
 ### CLI
 

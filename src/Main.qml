@@ -23,14 +23,16 @@ ApplicationWindow {
     property bool settingsVisible: false
     property bool quitVisible: false
     property bool lockBlockedVisible: false
+    property bool forgetVisible: false
     property bool quitAfterLock: false
     property bool allowClose: false
     property bool textInputActive: backend.textInputActive
     property bool modalOpen: win.helpVisible || win.settingsVisible || win.quitVisible ||
-                             win.lockBlockedVisible || backend.busy
+                             win.lockBlockedVisible || win.forgetVisible || backend.busy
 
     function showHelp() { win.helpVisible = !win.helpVisible }
     function showSettings() { win.settingsVisible = !win.settingsVisible }
+    function showForget() { win.forgetVisible = !win.forgetVisible }
 
     function showForm(mode) {
         win.formMode = mode
@@ -67,6 +69,7 @@ ApplicationWindow {
         case "locked": return qsTr("Vault locked")
         case "copied": return qsTr("Copied")
         case "installed": return qsTr("gocryptfs installed")
+        case "forgotten": return qsTr("Vault forgotten")
         default: return detail
         }
     }
@@ -155,6 +158,10 @@ ApplicationWindow {
             } else if (win.quitVisible) {
                 win.quitVisible = false
                 win.quitAfterLock = false
+                backend.cancelDeferredActions()
+            } else if (win.forgetVisible) {
+                win.forgetVisible = false
+                backend.cancelDeferredActions()
             } else if (win.formMode !== "") win.closeForm()
             else backend.clearError()
         }
@@ -212,7 +219,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 currentIndex: win.formMode === "create" || win.formMode === "open" ? 3
                               : backend.state === "unlocked" ? 2
-                              : backend.hasVault ? 1 : 0
+                              : backend.hasVault && !backend.vaultMissing ? 1 : 0
 
                 NoVaultView {
                     id: noVaultView
@@ -222,7 +229,10 @@ ApplicationWindow {
                         backend.openVault(backend.suggestedCipher, backend.suggestedMount, "")
                         backend.dismissExistingNotice()
                     }
-                    onForgetRequested: backend.forgetVault()
+                    onForgetRequested: {
+                        win.forgetVisible = true
+                    }
+                    onQuitRequested: win.requestQuit()
                 }
                 LockedView {
                     id: lockedView
@@ -255,11 +265,27 @@ ApplicationWindow {
         SettingsDialog {
             id: settingsDialog
             visible: win.settingsVisible
-            onForgetRequested: {
-                backend.forgetVault()
+            onChangeLocationsRequested: {
                 win.settingsVisible = false
+                win.showForm("open")
+            }
+            onForgetRequested: {
+                win.settingsVisible = false
+                win.forgetVisible = true
             }
             onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
+        }
+        ForgetDialog {
+            id: forgetDialog
+            visible: win.forgetVisible
+            onForgetRequested: {
+                win.forgetVisible = false
+                backend.forgetVault()
+            }
+            onCancelled: {
+                win.forgetVisible = false
+                backend.cancelDeferredActions()
+            }
         }
         HelpOverlay {
             id: helpOverlay
@@ -275,6 +301,7 @@ ApplicationWindow {
             onCancelled: {
                 win.quitVisible = false
                 win.quitAfterLock = false
+                backend.cancelDeferredActions()
             }
         }
         LockBlockedDialog {
@@ -291,6 +318,7 @@ ApplicationWindow {
             onCancelled: {
                 win.lockBlockedVisible = false
                 win.quitAfterLock = false
+                backend.cancelDeferredActions()
             }
         }
         Toast { id: toast }

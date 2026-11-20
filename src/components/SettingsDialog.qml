@@ -9,11 +9,12 @@ Dialog {
     modal: true
     focus: true
     width: Math.min(560, parent ? parent.width - 32 : 560)
-    height: Math.min(560, parent ? parent.height - 32 : 560)
+    height: Math.min(600, parent ? parent.height - 32 : 600)
     standardButtons: Dialog.Close
     padding: 20
 
     signal forgetRequested()
+    signal changeLocationsRequested()
     signal toast(string kind, string detail)
 
     readonly property var idleOptions: [0, 5, 15, 30, 60]
@@ -76,6 +77,76 @@ Dialog {
 
         Label {
             Layout.fillWidth: true
+            visible: backend.hasVault
+            color: theme.foreground
+            font.pixelSize: 14
+            font.bold: true
+            text: qsTr("Vault locations")
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: backend.hasVault
+            Label {
+                Layout.fillWidth: true
+                elide: Text.ElideMiddle
+                color: theme.muted
+                font.pixelSize: 12
+                text: backend.cipherDir
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    ToolTip.visible: containsMouse && parent.text.length > 0
+                    ToolTip.text: parent.text
+                }
+            }
+            Button {
+                flat: true
+                text: qsTr("Change locations")
+                onClicked: root.changeLocationsRequested()
+            }
+        }
+        Label {
+            Layout.fillWidth: true
+            visible: backend.hasVault
+            elide: Text.ElideMiddle
+            color: theme.muted
+            font.pixelSize: 12
+            text: backend.mountDir
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                ToolTip.visible: containsMouse && parent.text.length > 0
+                ToolTip.text: parent.text
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            visible: backend.hasVault
+            radius: Math.min(4, theme.radius)
+            color: theme.elevated
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 3
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: theme.warning
+                    font.pixelSize: 12
+                    text: qsTr("Never edit files inside the cipher folder.")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: theme.muted
+                    font.pixelSize: 12
+                    text: qsTr("If you lose this password, your files cannot be recovered. Back up gocryptfs.conf.")
+                }
+            }
+        }
+
+        Label {
+            Layout.fillWidth: true
             color: theme.foreground
             font.pixelSize: 14
             font.bold: true
@@ -84,6 +155,7 @@ Dialog {
         ScrollView {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 90
             TextArea {
                 id: diagnostics
                 readOnly: true

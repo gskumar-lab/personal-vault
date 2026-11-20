@@ -29,6 +29,24 @@ Rectangle {
         validation = backend.validateDraft(cipherField.text, mountField.text, mode === "create")
     }
 
+    function submit() {
+        if (backend.busy || root.validation.ok !== true)
+            return
+        if (root.mode === "create") {
+            if (passwordField.text !== repeatField.text) {
+                backend.clearError()
+                errorText.text = qsTr("Passwords do not match.")
+                return
+            }
+            errorText.text = ""
+            root.created(cipherField.text, mountField.text, nameField.text, passwordField.text)
+            passwordField.clear()
+            repeatField.clear()
+        } else {
+            root.opened(cipherField.text, mountField.text, nameField.text)
+        }
+    }
+
     Component.onCompleted: revalidate()
 
     ColumnLayout {
@@ -71,6 +89,7 @@ Rectangle {
                         placeholderText: qsTr("Cipher folder")
                         inputMethodHints: Qt.ImhNoPredictiveText
                         onTextChanged: root.revalidate()
+                        onAccepted: root.submit()
                         onActiveFocusChanged: backend.textInputActive = activeFocus
                         Accessible.name: qsTr("Cipher folder")
                     }
@@ -88,6 +107,7 @@ Rectangle {
                             placeholderText: qsTr("Mount folder")
                             inputMethodHints: Qt.ImhNoPredictiveText
                             onTextChanged: root.revalidate()
+                            onAccepted: root.submit()
                             onActiveFocusChanged: backend.textInputActive = activeFocus
                             Accessible.name: qsTr("Mount folder")
                         }
@@ -116,6 +136,7 @@ Rectangle {
                         id: nameField
                         Layout.fillWidth: true
                         placeholderText: qsTr("Vault name")
+                        onAccepted: root.submit()
                         onActiveFocusChanged: backend.textInputActive = activeFocus
                         Accessible.name: qsTr("Vault name")
                     }
@@ -124,11 +145,13 @@ Rectangle {
                         id: passwordField
                         visible: root.mode === "create"
                         Layout.fillWidth: true
+                        onAccepted: root.submit()
                     }
                     PasswordField {
                         id: repeatField
                         visible: root.mode === "create"
                         Layout.fillWidth: true
+                        onAccepted: root.submit()
                     }
 
                     Rectangle {
@@ -183,21 +206,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.mode === "create" ? qsTr("Create") : qsTr("Open")
                 enabled: !backend.busy && root.validation.ok === true
-                onClicked: {
-                    if (root.mode === "create") {
-                        if (passwordField.text !== repeatField.text) {
-                            backend.clearError()
-                            errorText.text = qsTr("Passwords do not match.")
-                            return
-                        }
-                        errorText.text = ""
-                        root.created(cipherField.text, mountField.text, nameField.text, passwordField.text)
-                        passwordField.clear()
-                        repeatField.clear()
-                    } else {
-                        root.opened(cipherField.text, mountField.text, nameField.text)
-                    }
-                }
+                onClicked: root.submit()
             }
             Button {
                 flat: true

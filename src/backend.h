@@ -112,8 +112,13 @@ public:
     Q_INVOKABLE void requestActivation();
     Q_INVOKABLE void clearError();
     Q_INVOKABLE void copyToClipboard(const QString &text);
+    // Graceful exit used by SIGINT/SIGTERM/SIGHUP: lock first, then quit.
+    Q_INVOKABLE void exitGracefully();
+    // Clears a deferred quit/forget after the user cancels a dialog.
+    Q_INVOKABLE void cancelDeferredActions();
 
 signals:
+    void quitRequested();
     void stateChanged();
     void busyChanged();
     void vaultChanged();
@@ -153,6 +158,8 @@ private:
     void finishFailure(const QString &op, int exitCode, const QString &errorOutput, bool crashed);
     void collectHolders();
     void maybeRemoveCreatedMountDir();
+    void finishForget();
+    void maybeFinishDeferredExit(bool succeeded);
     QString normalize(const QString &path) const;
 
     ConfigStore *m_config;
@@ -185,4 +192,7 @@ private:
     QString m_pendingOp;
     bool m_textInputActive = false;
     bool m_sessionLockWhileBusy = false;
+    bool m_quitAfterLock = false;
+    bool m_exitLockInProgress = false;
+    bool m_pendingForget = false;
 };

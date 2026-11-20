@@ -27,13 +27,18 @@ QString defaultName(const QString &cipherDir) {
         base.remove(0, 1);
     return cleanName(base.isEmpty() ? QStringLiteral("Vault") : base);
 }
+
+QString defaultConfigDirectory() {
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+    return (base.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : base) +
+           QStringLiteral("/gocryptfs-ui");
+}
 }  // namespace
 
 ConfigStore::ConfigStore(const QString &configDirectory, QObject *parent)
     : QObject(parent),
-      m_directory(configDirectory.isEmpty()
-                      ? QDir::homePath() + "/.config/gocryptfs-ui"
-                      : configDirectory) {
+      m_directory(configDirectory.isEmpty() ? defaultConfigDirectory() : configDirectory),
+      m_legacyPath(homePath() + "/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf") {
     m_path = m_directory + "/config.json";
     applyDefaults();
 }
@@ -270,8 +275,11 @@ void ConfigStore::setLegacyImported(bool imported) {
 }
 
 void ConfigStore::importLegacyIfNeeded() {
-    const QString legacy = homePath() + "/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf";
-    QFile legacyFile(legacy);
+    // A corrupt or unreadable config must be preserved until the user's next
+    // explicit save. Importing today would call save() and archive it early.
+    if (m_status != Status::Missing && m_status != Status::Ok)
+        return;
+    QFile legacyFile(m_legacyPath);
     if (legacyFile.open(QIODevice::ReadOnly)) {
         const auto paths = parseLegacyConfig(QString::fromUtf8(legacyFile.readAll()));
         const QString cipher = expandPath(paths.value(QStringLiteral("cipherDir")).toString(), true);

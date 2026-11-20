@@ -70,11 +70,36 @@ private slots:
         QVERIFY(!store.load());
         QCOMPARE(store.status(), ConfigStore::Status::Corrupt);
         QVERIFY(QFile::exists(store.path()));
+
+        // Importing the legacy config must not archive the corrupt file early.
+        const QString legacy = dir.path() + QStringLiteral("/legacy.conf");
+        QFile legacyFile(legacy);
+        QVERIFY(legacyFile.open(QIODevice::WriteOnly));
+        legacyFile.write("CIPHER_DIR=\"/tmp/c\"\nMOUNT_DIR=\"/tmp/m\"\n");
+        legacyFile.close();
+        store.setLegacyConfigPath(legacy);
+        store.importLegacyIfNeeded();
+        QVERIFY(QFile::exists(store.path()));
+        QCOMPARE(store.status(), ConfigStore::Status::Corrupt);
+        QCOMPARE(QDir(dir.path()).entryList({QStringLiteral("config.json.corrupt-*")}).size(), 0);
+
         QVERIFY(store.save());
         QVERIFY(!QFile::exists(store.path() + QStringLiteral(".corrupt-0")));
         QCOMPARE(store.status(), ConfigStore::Status::Ok);
         const auto archives = QDir(dir.path()).entryList({QStringLiteral("config.json.corrupt-*")});
         QCOMPARE(archives.size(), 1);
+    }
+
+    void configUsesXdgConfigHome() {
+        const QByteArray original = qgetenv("XDG_CONFIG_HOME");
+        qputenv("XDG_CONFIG_HOME", QByteArray("/tmp/gocryptfs-ui-xdg"));
+        ConfigStore store;
+        QCOMPARE(store.configDirectory(), QStringLiteral("/tmp/gocryptfs-ui-xdg/gocryptfs-ui"));
+        QCOMPARE(store.path(), QStringLiteral("/tmp/gocryptfs-ui-xdg/gocryptfs-ui/config.json"));
+        if (original.isEmpty())
+            qunsetenv("XDG_CONFIG_HOME");
+        else
+            qputenv("XDG_CONFIG_HOME", original);
     }
 
     void configLegacyParsing() {
@@ -233,6 +258,7 @@ private slots:
         Backend backend(&config, &runner, &table, &notifier, &picker);
         backend.start();
         QCOMPARE(backend.state(), QStringLiteral("unlocked"));
+        QVERIFY(backend.externalMount());
 
         table.state = MountState::Unmounted;
         backend.refresh();
@@ -247,6 +273,7 @@ private slots:
         table.source = dir.path() + QStringLiteral("/cipher");
         QTRY_COMPARE_WITH_TIMEOUT(backend.state(), QStringLiteral("unlocked"), 5000);
         QVERIFY(!backend.busy());
+        QVERIFY(!backend.externalMount());
         QCOMPARE(notifier.count, notificationsBeforeUnlock + 1);
         QVERIFY(notifier.lastActions.contains(QStringLiteral("open")));
 
@@ -296,6 +323,7 @@ private slots:
         QCOMPARE(backend.errorKind(), QStringLiteral("mountBusy"));
         QCOMPARE(backend.holderCount(), 1);
         QVERIFY(!runner.lastLazy);
+        QCOMPARE(notifier.lastUrgency, 2);
 
         runner.exitCode = 0;
         runner.errorOutput.clear();
@@ -304,6 +332,189 @@ private slots:
         QTRY_COMPARE(backend.state(), QStringLiteral("locked"));
         QVERIFY(runner.lastLazy);
         QVERIFY(backend.errorKind().isEmpty());
+    }
+
+    void forgetLocksBeforeClearingConfig() {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.path() + QStringLiteral("/cipher")));
+        QFile conf(dir.path() + QStringLiteral("/cipher/gocryptfs.conf"));
+        QVERIFY(conf.open(QIODevice::WriteOnly));
+        conf.write("{}");
+        conf.close();
+        ConfigStore config(dir.path());
+        config.load();
+        config.setVault({{QStringLiteral("cipherDir"), dir.path() + QStringLiteral("/cipher")},
+                         {QStringLiteral("mountDir"), dir.path() + QStringLiteral("/mount")}});
+        FakeGocryptfsRunner runner;
+        FakeMountTable table;
+        FakeNotifier notifier;
+        FakeFilePicker picker;
+        table.state = MountState::Mounted;
+        table.source = dir.path() + QStringLiteral("/cipher");
+        runner.autoFinish = false;
+        Backend backend(&config, &runner, &table, &notifier, &picker);
+        backend.start();
+        QCOMPARE(backend.state(), QStringLiteral("unlocked"));
+
+        backend.forgetVault();
+        QCOMPARE(runner.lastOp, QStringLiteral("lock"));
+        QVERIFY(backend.hasVault());
+        QVERIFY(backend.busy());
+        table.state = MountState::Unmounted;
+        runner.exitCode = 0;
+        runner.emitWhenReady();
+        QTRY_COMPARE(backend.state(), QStringLiteral("noVault"));
+        QVERIFY(!backend.hasVault());
+        QVERIFY(!backend.busy());
+
+        ConfigStore reread(dir.path());
+        QVERIFY(reread.load());
+        QVERIFY(!reread.hasVault());
+    }
+
+    void exitGracefullyLocksThenRequestsQuit() {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.path() + QStringLiteral("/cipher")));
+        QFile conf(dir.path() + QStringLiteral("/cipher/gocryptfs.conf"));
+        QVERIFY(conf.open(QIODevice::WriteOnly));
+        conf.write("{}");
+        conf.close();
+        ConfigStore config(dir.path());
+        config.load();
+        config.setVault({{QStringLiteral("cipherDir"), dir.path() + QStringLiteral("/cipher")},
+                         {QStringLiteral("mountDir"), dir.path() + QStringLiteral("/mount")}});
+        FakeGocryptfsRunner runner;
+        FakeMountTable table;
+        FakeNotifier notifier;
+        FakeFilePicker picker;
+        table.state = MountState::Mounted;
+        table.source = dir.path() + QStringLiteral("/cipher");
+        runner.autoFinish = false;
+        Backend backend(&config, &runner, &table, &notifier, &picker);
+        backend.start();
+
+        bool quit = false;
+        connect(&backend, &Backend::quitRequested, this, [&] { quit = true; });
+        backend.exitGracefully();
+        QCOMPARE(runner.lastOp, QStringLiteral("lock"));
+        QVERIFY(!quit);
+        table.state = MountState::Unmounted;
+        runner.exitCode = 0;
+        runner.emitWhenReady();
+        QTRY_VERIFY(quit);
+        QCOMPARE(backend.state(), QStringLiteral("locked"));
+
+        // Nothing mounted: the app may exit immediately.
+        bool immediate = false;
+        connect(&backend, &Backend::quitRequested, this, [&] { immediate = true; });
+        backend.exitGracefully();
+        QVERIFY(immediate);
+    }
+
+    void exitGracefullyRetriesAfterBlockedLock() {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.path() + QStringLiteral("/cipher")));
+        QFile conf(dir.path() + QStringLiteral("/cipher/gocryptfs.conf"));
+        QVERIFY(conf.open(QIODevice::WriteOnly));
+        conf.write("{}");
+        conf.close();
+        ConfigStore config(dir.path());
+        config.load();
+        config.setVault({{QStringLiteral("cipherDir"), dir.path() + QStringLiteral("/cipher")},
+                         {QStringLiteral("mountDir"), dir.path() + QStringLiteral("/mount")}});
+        FakeGocryptfsRunner runner;
+        FakeMountTable table;
+        FakeNotifier notifier;
+        FakeFilePicker picker;
+        table.state = MountState::Mounted;
+        table.source = dir.path() + QStringLiteral("/cipher");
+        Backend backend(&config, &runner, &table, &notifier, &picker);
+        backend.start();
+        runner.exitCode = 1;
+
+        bool quit = false;
+        connect(&backend, &Backend::quitRequested, this, [&] { quit = true; });
+        backend.exitGracefully();
+        QTRY_COMPARE(backend.errorKind(), QStringLiteral("mountBusy"));
+        QVERIFY(!quit);
+        QCOMPARE(backend.state(), QStringLiteral("unlocked"));
+
+        runner.exitCode = 0;
+        table.state = MountState::Unmounted;
+        backend.forceLock();
+        QTRY_VERIFY(quit);
+    }
+
+    void exitGracefullyWhileBusyLocksAfterOperation() {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.path() + QStringLiteral("/cipher")));
+        QFile conf(dir.path() + QStringLiteral("/cipher/gocryptfs.conf"));
+        QVERIFY(conf.open(QIODevice::WriteOnly));
+        conf.write("{}");
+        conf.close();
+        ConfigStore config(dir.path());
+        config.load();
+        config.setVault({{QStringLiteral("cipherDir"), dir.path() + QStringLiteral("/cipher")},
+                         {QStringLiteral("mountDir"), dir.path() + QStringLiteral("/mount")}});
+        FakeGocryptfsRunner runner;
+        FakeMountTable table;
+        FakeNotifier notifier;
+        FakeFilePicker picker;
+        runner.autoFinish = false;
+        Backend backend(&config, &runner, &table, &notifier, &picker);
+        backend.start();
+        QCOMPARE(backend.state(), QStringLiteral("locked"));
+
+        bool quit = false;
+        connect(&backend, &Backend::quitRequested, this, [&] { quit = true; });
+        backend.unlock(QStringLiteral("pw"));
+        QCOMPARE(backend.state(), QStringLiteral("unlocking"));
+        backend.exitGracefully();
+        QVERIFY(!quit);
+        QVERIFY(backend.busy());
+
+        table.state = MountState::Mounted;
+        table.source = dir.path() + QStringLiteral("/cipher");
+        QTRY_COMPARE_WITH_TIMEOUT(runner.lastOp, QStringLiteral("lock"), 5000);
+        QCOMPARE(backend.state(), QStringLiteral("locking"));
+        QVERIFY(!quit);
+
+        table.state = MountState::Unmounted;
+        runner.emitWhenReady();
+        QTRY_VERIFY_WITH_TIMEOUT(quit, 5000);
+    }
+
+    void cancelledDeferredExitDoesNotQuit() {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.path() + QStringLiteral("/cipher")));
+        QFile conf(dir.path() + QStringLiteral("/cipher/gocryptfs.conf"));
+        QVERIFY(conf.open(QIODevice::WriteOnly));
+        conf.write("{}");
+        conf.close();
+        ConfigStore config(dir.path());
+        config.load();
+        config.setVault({{QStringLiteral("cipherDir"), dir.path() + QStringLiteral("/cipher")},
+                         {QStringLiteral("mountDir"), dir.path() + QStringLiteral("/mount")}});
+        FakeGocryptfsRunner runner;
+        FakeMountTable table;
+        FakeNotifier notifier;
+        FakeFilePicker picker;
+        table.state = MountState::Mounted;
+        table.source = dir.path() + QStringLiteral("/cipher");
+        runner.autoFinish = false;
+        Backend backend(&config, &runner, &table, &notifier, &picker);
+        backend.start();
+        QCOMPARE(backend.state(), QStringLiteral("unlocked"));
+
+        bool quit = false;
+        connect(&backend, &Backend::quitRequested, this, [&] { quit = true; });
+        backend.exitGracefully();
+        QCOMPARE(runner.lastOp, QStringLiteral("lock"));
+        backend.cancelDeferredActions();
+        table.state = MountState::Unmounted;
+        runner.emitWhenReady();
+        QTRY_COMPARE(backend.state(), QStringLiteral("locked"));
+        QVERIFY(!quit);
     }
 
     void backendCreateAndRepair() {
@@ -331,6 +542,15 @@ private slots:
         backend.refresh();
         QCOMPARE(backend.state(), QStringLiteral("broken"));
         QCOMPARE(backend.errorKind(), QStringLiteral("brokenMount"));
+
+        // Never lazy-unmount a path that is not a gocryptfs mount.
+        table.forceNotGocryptfs = true;
+        backend.repairMount();
+        QCOMPARE(backend.errorKind(), QStringLiteral("notGocryptfsMount"));
+        QVERIFY(!backend.busy());
+        QVERIFY(runner.lastOp != QStringLiteral("repair"));
+
+        table.forceNotGocryptfs = false;
         table.state = MountState::Unmounted;
         runner.exitCode = 0;
         backend.repairMount();
@@ -353,6 +573,29 @@ private slots:
         QCOMPARE(result.value(QStringLiteral("cipherError")).toString(), QStringLiteral("systemPath"));
         result = backend.validateDraft(QStringLiteral("/tmp/child/../same"), QStringLiteral("/tmp/same"), true);
         QCOMPARE(result.value(QStringLiteral("cipherError")).toString(), QStringLiteral("samePath"));
+
+        // Legacy contamination checks: refuse non-empty folders, and warn when
+        // the cipher is already mounted elsewhere.
+        const QString dirtyCipher = dir.path() + QStringLiteral("/dirty-cipher");
+        const QString dirtyMount = dir.path() + QStringLiteral("/dirty-mount");
+        QVERIFY(QDir().mkpath(dirtyCipher));
+        QVERIFY(QDir().mkpath(dirtyMount));
+        QFile a(dirtyCipher + QStringLiteral("/keep"));
+        QVERIFY(a.open(QIODevice::WriteOnly));
+        a.close();
+        QFile b(dirtyMount + QStringLiteral("/keep"));
+        QVERIFY(b.open(QIODevice::WriteOnly));
+        b.close();
+        result = backend.validateDraft(dirtyCipher, dir.path() + QStringLiteral("/fresh-mount"), true);
+        QCOMPARE(result.value(QStringLiteral("cipherError")).toString(), QStringLiteral("cipherNotEmpty"));
+        result = backend.validateDraft(dir.path() + QStringLiteral("/fresh-cipher"), dirtyMount, true);
+        QCOMPARE(result.value(QStringLiteral("mountError")).toString(), QStringLiteral("mountNotEmpty"));
+
+        table.elsewhere = {QStringLiteral("/other/mount")};
+        result = backend.validateDraft(dir.path() + QStringLiteral("/clean-cipher"),
+                                       dir.path() + QStringLiteral("/clean-mount"), true);
+        QCOMPARE(result.value(QStringLiteral("warning")).toString(), QStringLiteral("alreadyMounted"));
+        QVERIFY(result.value(QStringLiteral("ok")).toBool());
     }
 
     void themeFollowsPaletteAndRounding() {

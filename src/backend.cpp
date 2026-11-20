@@ -133,6 +133,21 @@ void Backend::setBusy(bool busy, const QString &action) {
     m_busy = busy;
     m_busyAction = busy ? action : QString();
     emit busyChanged();
+    if (!busy && m_sessionLockWhileBusy) {
+        m_sessionLockWhileBusy = false;
+        // The screen locked during an operation. Lock on the next event-loop
+        // turn so we never re-enter the state machine from inside a signal.
+        QTimer::singleShot(0, this, [this] {
+            if (m_busy || m_state != QLatin1String("unlocked") || !lockOnSessionLock())
+                return;
+            lock();
+            if (m_busy) {
+                setError(QStringLiteral("sessionLockDeferred"), QString());
+                m_notifier->notify(tr("Vault not locked yet"),
+                                   tr("The screen locked during an operation. Locking now."), 2);
+            }
+        });
+    }
 }
 
 void Backend::setError(const QString &kind, const QString &detail) {
@@ -236,6 +251,13 @@ void Backend::reconcile() {
         } else {
             setError(QStringLiteral("differentVaultMounted"), mount);
         }
+        return;
+    }
+    if (state == MountState::Unmounted) {
+        // A configured, present vault starts in "locked"; leaving the initial
+        // "noVault" state here makes status/reporting and state checks wrong.
+        if (m_state == QLatin1String("noVault") || m_state.isEmpty())
+            setState(QStringLiteral("locked"));
         return;
     }
     if (state == MountState::OtherFilesystem) {
@@ -423,6 +445,12 @@ void Backend::repairMount() {
     if (m_busy || m_state != QLatin1String("broken"))
         return;
     clearError();
+    // Repair uses a lazy fusermount3 unmount. Never run it against a path that
+    // is not a gocryptfs mount, even if stat reports it as broken.
+    if (!m_mountTable->isGocryptfsAt(mountDir())) {
+        setError(QStringLiteral("notGocryptfsMount"), mountDir());
+        return;
+    }
     setBusy(true, QStringLiteral("repair"));
     m_pendingOp = QStringLiteral("repair");
     m_runner->unmount(mountDir(), true, QStringLiteral("repair"));
@@ -586,6 +614,27 @@ void Backend::openVaultFolder() {
 void Backend::forgetVault() {
     if (m_busy)
         return;
+    // A forgotten vault must never stay mounted: once the config is gone the
+    // app can no longer find its mount point to lock it. Clear it only after a
+    // successful lock (or repair of a stale mount).
+    if (m_state == QLatin1String("unlocked")) {
+        m_pendingForget = true;
+        clearError();
+        lock();
+        return;
+    }
+    if (m_state == QLatin1String("broken")) {
+        m_pendingForget = true;
+        clearError();
+        repairMount();
+        return;
+    }
+    finishForget();
+}
+
+void Backend::finishForget() {
+    m_pendingForget = false;
+    const QString name = vaultName();
     m_config->clearVault();
     m_config->save();
     m_vaultMissing = false;
@@ -593,6 +642,56 @@ void Backend::forgetVault() {
     setState(QStringLiteral("noVault"));
     clearError();
     emit vaultChanged();
+    emit toast(QStringLiteral("forgotten"), name);
+}
+
+void Backend::cancelDeferredActions() {
+    m_quitAfterLock = false;
+    m_exitLockInProgress = false;
+    m_pendingForget = false;
+}
+
+void Backend::exitGracefully() {
+    if (m_busy) {
+        m_quitAfterLock = true;
+        return;
+    }
+    if (m_state == QLatin1String("unlocked")) {
+        m_quitAfterLock = true;
+        m_exitLockInProgress = true;
+        clearError();
+        lock();
+        return;
+    }
+    m_quitAfterLock = false;
+    m_exitLockInProgress = false;
+    emit quitRequested();
+}
+
+void Backend::maybeFinishDeferredExit(bool succeeded) {
+    if (!m_quitAfterLock || m_busy)
+        return;
+    if (m_exitLockInProgress) {
+        m_exitLockInProgress = false;
+        if (succeeded) {
+            m_quitAfterLock = false;
+            emit quitRequested();
+        }
+        // On failure keep m_quitAfterLock so a retry from the dialog still
+        // quits after the vault is locked.
+        return;
+    }
+    if (succeeded && m_state == QLatin1String("unlocked")) {
+        // Another operation finished while the vault is still mounted.
+        m_exitLockInProgress = true;
+        clearError();
+        lock();
+        return;
+    }
+    if (m_state != QLatin1String("unlocked") && m_state != QLatin1String("broken")) {
+        m_quitAfterLock = false;
+        emit quitRequested();
+    }
 }
 
 void Backend::setSetting(const QString &key, const QVariant &value) {
@@ -694,6 +793,9 @@ void Backend::onOperationFinished(const QString &op, int exitCode, const QString
         return;
     }
     if (op == QLatin1String("repair")) {
+        // mountinfo is cached; refresh before verifying the lazy unmount so a
+        // successful repair is not reported as a failure.
+        m_mountTable->refresh();
         const MountState state = m_mountTable->probe(mountDir());
         if (exitCode == 0 && state != MountState::Stale && state != MountState::Broken &&
             state != MountState::Mounted)
@@ -727,6 +829,7 @@ void Backend::finishSuccess(const QString &op) {
             m_notifier->notify(tr("Vault unlocked"),
                                tr("Your files are ready at %1.").arg(mountDir()), 1,
                                {QStringLiteral("open"), QStringLiteral("Open")});
+        maybeFinishDeferredExit(true);
         return;
     }
     if (op == QLatin1String("create")) {
@@ -734,6 +837,7 @@ void Backend::finishSuccess(const QString &op) {
         clearError();
         setBusy(false, QString());
         emit toast(QStringLiteral("created"), vaultName());
+        maybeFinishDeferredExit(true);
         return;
     }
     if (op == QLatin1String("lock") || op == QLatin1String("forceLock")) {
@@ -748,12 +852,18 @@ void Backend::finishSuccess(const QString &op) {
         if (m_state == QLatin1String("locked") && notificationsEnabled())
             m_notifier->notify(tr("Vault locked"), tr("Your files are encrypted again."), 1);
         emit toast(QStringLiteral("locked"), vaultName());
+        if (m_pendingForget)
+            finishForget();
+        maybeFinishDeferredExit(true);
         return;
     }
     if (op == QLatin1String("repair")) {
         setState(m_config->hasVault() ? QStringLiteral("locked") : QStringLiteral("noVault"));
         clearError();
         setBusy(false, QString());
+        if (m_pendingForget)
+            finishForget();
+        maybeFinishDeferredExit(true);
     }
 }
 
@@ -771,14 +881,20 @@ void Backend::finishFailure(const QString &op, int exitCode, const QString &erro
         emit lockBlocked();
         m_holderCount = m_holderCount > 0 ? m_holderCount : m_holders.size();
         setBusy(false, QString());
+        // Legacy parity: a failed (including lazy) unmount is a critical alert.
+        m_notifier->notify(tr("Vault Error"),
+                           tr("Failed to lock vault at %1!").arg(mountDir()), 2);
+        maybeFinishDeferredExit(false);
         return;
     }
     if (op == QLatin1String("repair")) {
         setState(QStringLiteral("broken"));
         setError(QStringLiteral("unknown"), detailOf(errorOutput, exitCode));
+        m_pendingForget = false;
         setBusy(false, QString());
         m_notifier->notify(tr("Vault could not be locked"),
                            tr("Repair failed. %1").arg(detailOf(errorOutput, exitCode)), 2);
+        maybeFinishDeferredExit(false);
         return;
     }
     if (op == QLatin1String("create")) {
@@ -789,6 +905,7 @@ void Backend::finishFailure(const QString &op, int exitCode, const QString &erro
             QDir().rmdir(cipherDir());
         if (m_createdMountDir && isEmptyDirectory(mountDir()))
             QDir().rmdir(mountDir());
+        maybeFinishDeferredExit(false);
         return;
     }
     setState(QStringLiteral("locked"));
@@ -797,6 +914,7 @@ void Backend::finishFailure(const QString &op, int exitCode, const QString &erro
                  : kind,
              detailOf(errorOutput, exitCode));
     setBusy(false, QString());
+    maybeFinishDeferredExit(false);
 }
 
 void Backend::verifyLock() {

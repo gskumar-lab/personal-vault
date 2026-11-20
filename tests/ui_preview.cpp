@@ -45,9 +45,18 @@ int main(int argc, char **argv) {
     QDir().mkpath(output);
 
     QTemporaryDir configDir;
+    // A real cipher folder keeps the preview in the locked state instead of
+    // the missing-vault state; only the display name stays generic.
+    QTemporaryDir cipherRoot;
+    QDir().mkpath(cipherRoot.path() + QStringLiteral("/vault_cipher"));
+    QFile conf(cipherRoot.path() + QStringLiteral("/vault_cipher/gocryptfs.conf"));
+    if (conf.open(QIODevice::WriteOnly))
+        conf.write("{}");
+    conf.close();
+    const QString cipherPath = cipherRoot.path() + QStringLiteral("/vault_cipher");
     ConfigStore config(configDir.path());
     config.load();
-    config.setVault({{QStringLiteral("cipherDir"), QStringLiteral("/home/user/.vault_cipher")},
+    config.setVault({{QStringLiteral("cipherDir"), cipherPath},
                      {QStringLiteral("mountDir"), QStringLiteral("/home/user/Vault")},
                      {QStringLiteral("name"), QStringLiteral("Personal vault")}});
     FakeGocryptfsRunner runner;
@@ -82,7 +91,7 @@ int main(int argc, char **argv) {
 
     // Unlocked view.
     table.state = MountState::Mounted;
-    table.source = QStringLiteral("/home/user/.vault_cipher");
+    table.source = cipherPath;
     waitFor([&] { return backend.state() == QStringLiteral("unlocked"); });
     grab(window, output, QStringLiteral("unlocked"));
 
@@ -113,6 +122,18 @@ int main(int argc, char **argv) {
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
     grab(window, output, QStringLiteral("settings"));
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
+
+    // Forget confirmation.
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showForget");
+    grab(window, output, QStringLiteral("forget-dialog"));
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showForget");
+
+    // Configured vault whose cipher folder is gone.
+    config.setVault({{QStringLiteral("cipherDir"), QStringLiteral("/home/user/missing_cipher")},
+                     {QStringLiteral("mountDir"), QStringLiteral("/home/user/Vault")},
+                     {QStringLiteral("name"), QStringLiteral("Personal vault")}});
+    backend.refresh();
+    grab(window, output, QStringLiteral("vault-missing"));
 
     // No vault.
     config.clearVault();
