@@ -1,0 +1,24 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="components/HeaderBar.qml">components/HeaderBar.qml</file>
+        <file alias="components/StatusPill.qml">components/StatusPill.qml</file>
+        <file alias="components/PathRow.qml">components/PathRow.qml</file>
+        <file alias="components/PasswordField.qml">components/PasswordField.qml</file>
+        <file alias="components/ErrorBanner.qml">components/ErrorBanner.qml</file>
+        <file alias="components/SetupBanner.qml">components/SetupBanner.qml</file>
+        <file alias="components/NoVaultView.qml">components/NoVaultView.qml</file>
+        <file alias="components/LockedView.qml">components/LockedView.qml</file>
+        <file alias="components/UnlockedView.qml">components/UnlockedView.qml</file>
+        <file alias="components/VaultForm.qml">components/VaultForm.qml</file>
+        <file alias="components/SettingsDialog.qml">components/SettingsDialog.qml</file>
+        <file alias="components/HelpOverlay.qml">components/HelpOverlay.qml</file>
+        <file alias="components/BusyOverlay.qml">components/BusyOverlay.qml</file>
+        <file alias="components/LockBlockedDialog.qml">components/LockBlockedDialog.qml</file>
+        <file alias="components/QuitDialog.qml">components/QuitDialog.qml</file>
+        <file alias="components/Toast.qml">components/Toast.qml</file>
+        <file alias="strings.js">strings.js</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="gocryptfs-ui.svg">gocryptfs-ui.svg</file>
+    </qresource>
+</RCC>
