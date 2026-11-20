@@ -207,7 +207,12 @@ ApplicationWindow {
                 // Without an explicit false this nested layout claims all
                 // remaining height and pushes the views down to nothing.
                 Layout.fillHeight: false
-                visible: setupBanner.visible || errorBanner.visible
+                // Reference backend state directly: a child's visible binding is
+                // not re-evaluated while its parent is invisible, which would
+                // leave these banners stuck closed on the first error or
+                // missing dependency.
+                visible: !backend.gocryptfsAvailable || !backend.fuseAvailable ||
+                         backend.errorKind.length > 0
                 spacing: 8
                 Layout.margins: visible ? 16 : 0
 
@@ -219,6 +224,7 @@ ApplicationWindow {
                 }
                 ErrorBanner {
                     id: errorBanner
+                    objectName: "mainErrorBanner"
                     Layout.fillWidth: true
                     visible: backend.errorKind.length > 0
                 }

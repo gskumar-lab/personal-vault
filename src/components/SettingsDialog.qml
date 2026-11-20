@@ -25,6 +25,14 @@ Dialog {
     signal toast(string kind, string detail)
 
     readonly property var idleOptions: [0, 5, 15, 30, 60]
+    property string diagnosticsText: ""
+
+    function refreshDiagnostics() {
+        diagnosticsText = backend.copyDiagnostics()
+    }
+
+    Component.onCompleted: refreshDiagnostics()
+    onOpened: refreshDiagnostics()
 
     Flickable {
         anchors.fill: parent
@@ -181,11 +189,12 @@ Dialog {
                 Layout.preferredHeight: 130
                 TextArea {
                     id: diagnostics
+                    objectName: "diagnosticsText"
                     readOnly: true
                     wrapMode: Text.WordWrap
                     font.family: "monospace"
                     font.pixelSize: 11
-                    text: backend.copyDiagnostics()
+                    text: root.diagnosticsText
                     color: theme.foreground
                     onActiveFocusChanged: backend.textInputActive = activeFocus
                 }

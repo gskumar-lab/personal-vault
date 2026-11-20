@@ -65,11 +65,6 @@ Rectangle {
                     onCopied: root.toast("copied", "")
                 }
 
-                ErrorBanner {
-                    Layout.fillWidth: true
-                    visible: backend.errorKind.length > 0
-                }
-
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: brokenLayout.implicitHeight + 28

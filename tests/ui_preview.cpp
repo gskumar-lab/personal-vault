@@ -111,6 +111,11 @@ int main(int argc, char **argv) {
     runner.emitWhenReady();
     waitFor([&] { return backend.errorKind() == QStringLiteral("wrongPassword"); });
     grab(window, output, QStringLiteral("error"));
+    const auto *mainBanner = window->findChild<QObject *>(QStringLiteral("mainErrorBanner"));
+    if (!mainBanner || !mainBanner->property("visible").toBool()) {
+        qWarning() << "main error banner did not become visible";
+        return 1;
+    }
 
     // Create form, help, settings.
     backend.clearError();
@@ -124,6 +129,11 @@ int main(int argc, char **argv) {
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showHelp");
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
     grab(window, output, QStringLiteral("settings"));
+    const auto *diagnostics = window->findChild<QObject *>(QStringLiteral("diagnosticsText"));
+    if (!diagnostics || !diagnostics->property("text").toString().contains(QStringLiteral("state: locked"))) {
+        qWarning() << "diagnostics did not refresh on open";
+        return 1;
+    }
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
 
     // Forget confirmation.
