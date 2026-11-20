@@ -289,7 +289,8 @@ Schema (v1):
   "settings": {
     "notifications": true,
     "idleLockMinutes": 0,
-    "lockOnSessionLock": true
+    "lockOnSessionLock": true,
+    "textSizePercent": 100
   },
   "notice": {
     "legacyImported": false
@@ -597,6 +598,7 @@ this contract.
 | `notificationsEnabled` | bool | Setting |
 | `idleLockMinutes` | int | 0 = never |
 | `lockOnSessionLock` | bool | Setting (Phase 4) |
+| `textSizePercent` | int | UI text size, 80–160 |
 | `legacyImported` | bool | One-time notice |
 | `existingVaultDetected` | bool | Suggested `~/.vault_cipher` found |
 | `lastExitCode` | int | Last gocryptfs/fusermount exit code |
@@ -826,7 +828,7 @@ theme background, accent for primary actions.
      lost data; back up `gocryptfs.conf`.
    - Create/Open primary, Cancel/Back secondary.
 5. **Overlays/dialogs**
-   - `SettingsDialog`: locations, idle lock, session lock,
+   - `SettingsDialog`: locations, idle lock, session lock, text size,
      notifications, diagnostics, Forget vault. Changing idle lock while
      mounted applies on the next unlock; show a note.
    - `HelpOverlay`: shortcut table.

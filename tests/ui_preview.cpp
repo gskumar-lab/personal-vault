@@ -1,6 +1,7 @@
 // Offscreen screenshot harness: loads the real QML with fake dependencies and
 // grabs every major state. Output is generic fake data, never user paths.
 #include <QDir>
+#include <QFont>
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QQmlApplicationEngine>
@@ -82,6 +83,12 @@ int main(int argc, char **argv) {
     if (!window)
         return 1;
     settle();
+    const auto *settingsButton = window->findChild<QObject *>(QStringLiteral("settingsButton"));
+    if (!settingsButton || !settingsButton->property("visible").toBool()) {
+        qWarning() << "settings button is not visible";
+        return 1;
+    }
+    const int defaultFont = qvariant_cast<QFont>(settingsButton->property("font")).pixelSize();
 
     // Locked view.
     backend.start();
@@ -134,7 +141,32 @@ int main(int argc, char **argv) {
         qWarning() << "diagnostics did not refresh on open";
         return 1;
     }
+    backend.setSetting(QStringLiteral("textSizePercent"), 130);
+    for (int i = 0; i < 100 && qvariant_cast<QFont>(settingsButton->property("font")).pixelSize() <= defaultFont; ++i)
+        QTest::qWait(50);
+    if (qvariant_cast<QFont>(settingsButton->property("font")).pixelSize() <= defaultFont) {
+        qWarning() << "text size setting did not resize UI fonts";
+        return 1;
+    }
+    grab(window, output, QStringLiteral("large-text"));
+    backend.setSetting(QStringLiteral("textSizePercent"), 100);
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
+
+    // Text-size shortcuts.
+    QTest::keyClick(window, Qt::Key_Equal, Qt::ControlModifier);
+    for (int i = 0; i < 100 && backend.textSizePercent() != 110; ++i)
+        QTest::qWait(50);
+    if (backend.textSizePercent() != 110) {
+        qWarning() << "Ctrl+= did not increase text size";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Minus, Qt::ControlModifier);
+    for (int i = 0; i < 100 && backend.textSizePercent() != 100; ++i)
+        QTest::qWait(50);
+    if (backend.textSizePercent() != 100) {
+        qWarning() << "Ctrl+- did not decrease text size";
+        return 1;
+    }
 
     // Forget confirmation.
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showForget");
@@ -151,6 +183,22 @@ int main(int argc, char **argv) {
     // No vault (through the same backend path the Forget dialog uses).
     backend.forgetVault();
     grab(window, output, QStringLiteral("no-vault"));
+
+    // The create form closes only after the vault is actually created.
+    QTemporaryDir createRoot;
+    runner.autoFinish = true;
+    runner.exitCode = 0;
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
+                              Q_ARG(QVariant, QStringLiteral("create")));
+    backend.createVault(createRoot.path() + QStringLiteral("/new-cipher"),
+                        createRoot.path() + QStringLiteral("/new-mount"),
+                        QStringLiteral("New vault"), QStringLiteral("preview-password"));
+    for (int i = 0; i < 100 && !window->property("formMode").toString().isEmpty(); ++i)
+        QTest::qWait(50);
+    if (!window->property("formMode").toString().isEmpty()) {
+        qWarning() << "create form stayed open after successful creation";
+        return 1;
+    }
 
     return 0;
 }

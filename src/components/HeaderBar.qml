@@ -5,7 +5,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
-    height: 64
+    height: Math.round(64 * backend.textSizePercent / 100)
     color: theme.surface
 
     property string title: qsTr("Vault")
@@ -13,6 +13,7 @@ Rectangle {
     property string statusTone: "muted"
 
     signal helpRequested()
+    signal settingsRequested()
 
     RowLayout {
         anchors.fill: parent
@@ -34,12 +35,12 @@ Rectangle {
             spacing: 0
             Label {
                 text: qsTr("Vault")
-                font.pixelSize: 11
+                font.pixelSize: Math.round(11 * backend.textSizePercent / 100)
                 color: theme.muted
             }
             Label {
                 text: root.title
-                font.pixelSize: 16
+                font.pixelSize: Math.round(16 * backend.textSizePercent / 100)
                 font.bold: true
                 color: theme.foreground
                 elide: Text.ElideRight
@@ -51,8 +52,16 @@ Rectangle {
             tone: root.statusTone
         }
         ToolButton {
+            objectName: "settingsButton"
+            text: qsTr("Settings")
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
+            flat: true
+            Accessible.name: qsTr("Settings")
+            onClicked: root.settingsRequested()
+        }
+        ToolButton {
             text: "?"
-            font.pixelSize: 16
+            font.pixelSize: Math.round(16 * backend.textSizePercent / 100)
             flat: true
             Accessible.name: qsTr("Keyboard shortcuts")
             onClicked: root.helpRequested()

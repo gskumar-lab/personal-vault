@@ -84,6 +84,8 @@ open.
 | Create vault | `C` |
 | Change locations | `E` |
 | Settings | `S` |
+| Larger text | `Ctrl+=` / `Ctrl++` |
+| Smaller text | `Ctrl+-` |
 | Keyboard shortcuts | `?` / `F1` |
 | Close | `Esc` |
 | Quit | `Q` |

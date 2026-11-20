@@ -14,14 +14,14 @@ RowLayout {
     Label {
         text: root.labelText
         color: theme.muted
-        font.pixelSize: 13
+        font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
         Layout.preferredWidth: 62
     }
     TextInput {
         Layout.fillWidth: true
         text: root.pathText
         color: theme.foreground
-        font.pixelSize: 13
+        font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
         font.family: "monospace"
         readOnly: true
         selectByMouse: true

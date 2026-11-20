@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -42,6 +43,10 @@ private slots:
         QVERIFY(!store.hasVault());
         QVERIFY(store.settings().value(QStringLiteral("notifications")).toBool());
         QCOMPARE(store.settings().value(QStringLiteral("idleLockMinutes")).toInt(), 0);
+        QCOMPARE(store.settings().value(QStringLiteral("textSizePercent")).toInt(), 100);
+        store.setSetting(QStringLiteral("textSizePercent"), 999);
+        QCOMPARE(store.settings().value(QStringLiteral("textSizePercent")).toInt(), 160);
+        store.setSetting(QStringLiteral("textSizePercent"), 130);
 
         store.setVault({{QStringLiteral("cipherDir"), QStringLiteral("~/vault-cipher")},
                         {QStringLiteral("mountDir"), QStringLiteral("~/Vault")},
@@ -56,6 +61,7 @@ private slots:
         ConfigStore reread(dir.path());
         QVERIFY(reread.load());
         QCOMPARE(reread.vault().value(QStringLiteral("name")).toString(), QStringLiteral("Personal"));
+        QCOMPARE(reread.settings().value(QStringLiteral("textSizePercent")).toInt(), 130);
         QCOMPARE(reread.status(), ConfigStore::Status::Ok);
     }
 
@@ -530,11 +536,13 @@ private slots:
         QCOMPARE(backend.state(), QStringLiteral("noVault"));
         runner.autoFinish = true;
         runner.exitCode = 0;
+        QSignalSpy created(&backend, &Backend::vaultCreated);
         backend.createVault(dir.path() + QStringLiteral("/new-cipher"),
                             dir.path() + QStringLiteral("/new-mount"),
                             QStringLiteral("New"), QStringLiteral("pw"));
         QCOMPARE(runner.lastOp, QStringLiteral("create"));
         QTRY_COMPARE(backend.state(), QStringLiteral("locked"));
+        QCOMPARE(created.count(), 1);
         QVERIFY(backend.hasVault());
         QVERIFY(QFile::exists(backend.cipherDir() + QStringLiteral("/gocryptfs.conf")));
 

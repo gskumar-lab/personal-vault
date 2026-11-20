@@ -137,6 +137,16 @@ ApplicationWindow {
         onActivated: win.settingsVisible = true
     }
     Shortcut {
+        sequences: ["Ctrl+=", "Ctrl++"]
+        context: Qt.ApplicationShortcut
+        onActivated: backend.setSetting("textSizePercent", backend.textSizePercent + 10)
+    }
+    Shortcut {
+        sequence: "Ctrl+-"
+        context: Qt.ApplicationShortcut
+        onActivated: backend.setSetting("textSizePercent", backend.textSizePercent - 10)
+    }
+    Shortcut {
         sequence: "?"
         context: Qt.ApplicationShortcut
         enabled: !win.modalOpen
@@ -199,6 +209,7 @@ ApplicationWindow {
                             : backend.state === "noVault" ? (backend.vaultMissing ? "warning" : "muted")
                             : backend.state === "unlocking" || backend.state === "locking" ? "warning" : "muted"
                 onHelpRequested: win.helpVisible = true
+                onSettingsRequested: win.settingsVisible = true
             }
 
             ColumnLayout {
@@ -273,10 +284,8 @@ ApplicationWindow {
                     visible: views.currentIndex === 3
                     mode: win.formMode
                     onCancelRequested: win.closeForm()
-                    onCreated: (cipher, mount, name, password) => {
-                        backend.createVault(cipher, mount, name, password)
-                        if (!backend.busy) win.closeForm()
-                    }
+                    onCreated: (cipher, mount, name, password) =>
+                              backend.createVault(cipher, mount, name, password)
                     onOpened: (cipher, mount, name) => {
                         backend.openVault(cipher, mount, name)
                         win.closeForm()
@@ -360,6 +369,10 @@ ApplicationWindow {
                 win.formMode = ""
         }
         function onLockBlocked() { win.lockBlockedVisible = true }
+        function onVaultCreated() {
+            if (win.formMode === "create")
+                win.closeForm()
+        }
         function onDirectoryPicked(purpose, path) {
             if (win.formMode !== "")
                 form.setPath(purpose, path)

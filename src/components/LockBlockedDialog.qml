@@ -36,7 +36,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: theme.muted
-            font.pixelSize: 12
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
             text: backend.holderCount > backend.holders.length
                   ? qsTr("%1 processes are using the vault.").arg(backend.holderCount)
                   : ""
@@ -64,7 +64,7 @@ Dialog {
                             text: modelData.pid
                             color: theme.muted
                             font.family: "monospace"
-                            font.pixelSize: 12
+                            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                             Layout.preferredWidth: 56
                         }
                         Label {
@@ -88,7 +88,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: theme.warning
-            font.pixelSize: 12
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
             text: qsTr("A forced unmount can interrupt apps and lose unsaved data.")
         }
 

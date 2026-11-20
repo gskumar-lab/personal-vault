@@ -8,7 +8,8 @@ Dialog {
     title: qsTr("Keyboard shortcuts")
     modal: true
     focus: true
-    width: Math.min(460, parent ? parent.width - 32 : 460)
+    width: Math.round(Math.min(460 * backend.textSizePercent / 100,
+                               parent ? parent.width - 32 : 460))
     standardButtons: Dialog.Close
     padding: 20
 
@@ -25,6 +26,8 @@ Dialog {
         [qsTr("Create vault"), "C"],
         [qsTr("Change locations"), "E"],
         [qsTr("Settings"), "S"],
+        [qsTr("Larger text"), "Ctrl+="],
+        [qsTr("Smaller text"), "Ctrl+-"],
         [qsTr("Keyboard shortcuts"), "? / F1"],
         [qsTr("Close"), "Esc"],
         [qsTr("Quit"), "Q"]
@@ -47,14 +50,14 @@ Dialog {
                 Rectangle {
                     radius: Math.min(4, theme.radius)
                     color: theme.elevated
-                    implicitWidth: label.implicitWidth + 14
-                    implicitHeight: 24
+                    implicitWidth: label.implicitWidth + Math.round(14 * backend.textSizePercent / 100)
+                    implicitHeight: Math.round(24 * backend.textSizePercent / 100)
                     Label {
                         id: label
                         anchors.centerIn: parent
                         color: theme.muted
                         font.family: "monospace"
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                         text: modelData[1]
                     }
                 }

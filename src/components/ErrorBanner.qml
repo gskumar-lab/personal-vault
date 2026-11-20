@@ -36,7 +36,7 @@ Rectangle {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: theme.foreground
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textSizePercent / 100)
                 text: Strings.errorText(root.code).replace("%1", root.detail)
                 Accessible.name: text
             }
@@ -45,7 +45,7 @@ Rectangle {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: theme.muted
-                font.pixelSize: 11
+                font.pixelSize: Math.round(11 * backend.textSizePercent / 100)
                 text: root.detail
             }
         }

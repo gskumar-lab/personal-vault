@@ -48,6 +48,7 @@ void ConfigStore::applyDefaults() {
     m_settings = QVariantMap{{QStringLiteral("notifications"), true},
                              {QStringLiteral("idleLockMinutes"), 0},
                              {QStringLiteral("lockOnSessionLock"), true},
+                             {QStringLiteral("textSizePercent"), 100},
                              {QStringLiteral("legacyNoticeDismissed"), false},
                              {QStringLiteral("existingNoticeDismissed"), false}};
     m_legacyImported = false;
@@ -173,6 +174,8 @@ bool ConfigStore::load() {
             m_settings.insert(it.key(), qBound(0, it.value().toInt(0), 1440));
         else if (it.key() == QLatin1String("lockOnSessionLock"))
             m_settings.insert(it.key(), it.value().toBool(true));
+        else if (it.key() == QLatin1String("textSizePercent"))
+            m_settings.insert(it.key(), qBound(80, it.value().toInt(100), 160));
         else if (it.key() == QLatin1String("legacyNoticeDismissed") ||
                  it.key() == QLatin1String("existingNoticeDismissed"))
             m_settings.insert(it.key(), it.value().toBool(false));
@@ -261,11 +264,16 @@ void ConfigStore::setSetting(const QString &key, const QVariant &value) {
                             key == QLatin1String("lockOnSessionLock") ||
                             key == QLatin1String("legacyNoticeDismissed") ||
                             key == QLatin1String("existingNoticeDismissed");
-    if (!booleanKey && key != QLatin1String("idleLockMinutes"))
+    const bool idleKey = key == QLatin1String("idleLockMinutes");
+    const bool textSizeKey = key == QLatin1String("textSizePercent");
+    if (!booleanKey && !idleKey && !textSizeKey)
         return;
-    m_settings.insert(key, booleanKey
-                               ? QVariant(value.toBool())
-                               : QVariant(qBound(0, value.toInt(), 1440)));
+    if (booleanKey)
+        m_settings.insert(key, value.toBool());
+    else if (idleKey)
+        m_settings.insert(key, qBound(0, value.toInt(), 1440));
+    else
+        m_settings.insert(key, qBound(80, value.toInt(), 160));
     emit changed();
 }
 

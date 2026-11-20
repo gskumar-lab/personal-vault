@@ -29,7 +29,7 @@ Rectangle {
         Label {
             Layout.alignment: Qt.AlignHCenter
             color: theme.foreground
-            font.pixelSize: 15
+            font.pixelSize: Math.round(15 * backend.textSizePercent / 100)
             text: root.label
         }
     }

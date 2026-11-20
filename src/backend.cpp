@@ -99,6 +99,9 @@ int Backend::idleLockMinutes() const {
 bool Backend::lockOnSessionLock() const {
     return m_config->settings().value(QStringLiteral("lockOnSessionLock")).toBool();
 }
+int Backend::textSizePercent() const {
+    return m_config->settings().value(QStringLiteral("textSizePercent"), 100).toInt();
+}
 bool Backend::legacyImported() const {
     return m_config->legacyImported() &&
            !m_config->settings().value(QStringLiteral("legacyNoticeDismissed")).toBool();
@@ -837,6 +840,7 @@ void Backend::finishSuccess(const QString &op) {
         clearError();
         setBusy(false, QString());
         emit toast(QStringLiteral("created"), vaultName());
+        emit vaultCreated();
         maybeFinishDeferredExit(true);
         return;
     }

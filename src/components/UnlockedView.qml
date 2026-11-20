@@ -20,7 +20,7 @@ Rectangle {
         Label {
             Layout.fillWidth: true
             color: theme.foreground
-            font.pixelSize: 20
+            font.pixelSize: Math.round(20 * backend.textSizePercent / 100)
             font.bold: true
             text: backend.vaultName
         }
@@ -50,7 +50,7 @@ Rectangle {
                     Label {
                         Layout.fillWidth: true
                         color: theme.success
-                        font.pixelSize: 15
+                        font.pixelSize: Math.round(15 * backend.textSizePercent / 100)
                         text: qsTr("Unlocked for %1").arg(formatDuration(backend.unlockedSeconds))
                     }
                 }
@@ -67,7 +67,7 @@ Rectangle {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
                     text: qsTr("Files are decrypted on the fly. Changes are written back encrypted.")
                 }
 

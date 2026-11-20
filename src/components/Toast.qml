@@ -38,7 +38,7 @@ Popup {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             color: theme.foreground
-            font.pixelSize: 13
+            font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
             text: root.message
         }
     }

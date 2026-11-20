@@ -57,7 +57,7 @@ Rectangle {
         Label {
             Layout.fillWidth: true
             color: theme.foreground
-            font.pixelSize: 20
+            font.pixelSize: Math.round(20 * backend.textSizePercent / 100)
             font.bold: true
             text: root.mode === "create" ? qsTr("Create a vault") : qsTr("Open an existing vault")
         }
@@ -98,7 +98,7 @@ Rectangle {
                     Label {
                         visible: Strings.validationText(root.validation.cipherError || "").length > 0
                         color: theme.danger
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                         text: Strings.validationText(root.validation.cipherError || "")
                     }
                     RowLayout {
@@ -123,7 +123,7 @@ Rectangle {
                     Label {
                         visible: Strings.validationText(root.validation.mountError || "").length > 0
                         color: theme.danger
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                         text: Strings.validationText(root.validation.mountError || "")
                     }
                     RowLayout {
@@ -177,21 +177,21 @@ Rectangle {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 color: theme.warning
-                                font.pixelSize: 12
+                                font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                                 text: qsTr("Never edit files inside the cipher folder.")
                             }
                             Label {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 color: theme.muted
-                                font.pixelSize: 12
+                                font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                                 text: qsTr("If you lose this password, your files cannot be recovered.")
                             }
                             Label {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 color: theme.muted
-                                font.pixelSize: 12
+                                font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                                 text: qsTr("Back up gocryptfs.conf.")
                             }
                         }
@@ -202,7 +202,7 @@ Rectangle {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: theme.warning
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                         text: Strings.warningText(root.validation.warning || "")
                     }
                 }
@@ -232,7 +232,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: text.length > 0
             color: theme.danger
-            font.pixelSize: 12
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
             text: ""
         }
     }

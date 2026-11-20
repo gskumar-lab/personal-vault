@@ -27,7 +27,7 @@ Rectangle {
         }
         Label {
             text: root.text
-            font.pixelSize: 13
+            font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
             color: theme.foreground
             Accessible.name: root.text
         }

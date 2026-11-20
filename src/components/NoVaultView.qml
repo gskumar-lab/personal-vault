@@ -21,7 +21,7 @@ Rectangle {
         Label {
             Layout.alignment: Qt.AlignHCenter
             text: "🔒"
-            font.pixelSize: 52
+            font.pixelSize: Math.round(52 * backend.textSizePercent / 100)
             Accessible.name: qsTr("No vault")
         }
         Label {
@@ -29,7 +29,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             color: theme.foreground
-            font.pixelSize: 26
+            font.pixelSize: Math.round(26 * backend.textSizePercent / 100)
             font.bold: true
             text: backend.vaultMissing ? qsTr("Vault not found") : qsTr("No vault here")
         }
@@ -38,7 +38,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             color: theme.muted
-            font.pixelSize: 14
+            font.pixelSize: Math.round(14 * backend.textSizePercent / 100)
             text: backend.vaultMissing
                   ? qsTr("The vault folder may be on an unmounted drive.")
                   : qsTr("Create a new encrypted vault or open one that already exists.")

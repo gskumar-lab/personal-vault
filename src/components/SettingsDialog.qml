@@ -8,8 +8,9 @@ Dialog {
     title: qsTr("Settings")
     modal: true
     focus: true
-    width: Math.min(560, parent ? parent.width - 32 : 560)
-    height: Math.min(760, parent ? parent.height - 32 : 760)
+    width: Math.round(Math.min(560 * backend.textSizePercent / 100,
+                              parent ? parent.width - 32 : 560))
+    height: Math.round(Math.min(760, parent ? parent.height - 32 : 760))
     standardButtons: Dialog.Close
     padding: 20
 
@@ -98,15 +99,52 @@ Dialog {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: theme.muted
-                font.pixelSize: 11
+                font.pixelSize: Math.round(11 * backend.textSizePercent / 100)
                 text: qsTr("Idle lock applies on the next unlock. Open files can prevent idling.")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Label {
+                    Layout.fillWidth: true
+                    text: qsTr("Text size")
+                    color: theme.foreground
+                }
+                Button {
+                    objectName: "textSizeDecrease"
+                    flat: true
+                    text: "-"
+                    Accessible.name: qsTr("Decrease text size")
+                    onClicked: backend.setSetting("textSizePercent", backend.textSizePercent - 10)
+                }
+                Label {
+                    objectName: "textSizeValue"
+                    text: backend.textSizePercent + "%"
+                    color: theme.foreground
+                    Layout.minimumWidth: Math.round(46 * backend.textSizePercent / 100)
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                Button {
+                    objectName: "textSizeIncrease"
+                    flat: true
+                    text: "+"
+                    Accessible.name: qsTr("Increase text size")
+                    onClicked: backend.setSetting("textSizePercent", backend.textSizePercent + 10)
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: theme.muted
+                font.pixelSize: Math.round(11 * backend.textSizePercent / 100)
+                text: qsTr("Use Ctrl+= and Ctrl+- to change text size from anywhere.")
             }
 
             Label {
                 Layout.fillWidth: true
                 visible: backend.hasVault
                 color: theme.foreground
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textSizePercent / 100)
                 font.bold: true
                 text: qsTr("Vault locations")
             }
@@ -118,7 +156,7 @@ Dialog {
                     Layout.fillWidth: true
                     elide: Text.ElideMiddle
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                     text: backend.cipherDir
                     MouseArea {
                         anchors.fill: parent
@@ -138,7 +176,7 @@ Dialog {
                 visible: backend.hasVault
                 elide: Text.ElideMiddle
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                 text: backend.mountDir
                 MouseArea {
                     anchors.fill: parent
@@ -164,14 +202,14 @@ Dialog {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: theme.warning
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                         text: qsTr("Never edit files inside the cipher folder.")
                     }
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
                         text: qsTr("If you lose this password, your files cannot be recovered. Back up gocryptfs.conf.")
                     }
                 }
@@ -180,7 +218,7 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 color: theme.foreground
-                font.pixelSize: 14
+                font.pixelSize: Math.round(14 * backend.textSizePercent / 100)
                 font.bold: true
                 text: qsTr("Diagnostics")
             }
@@ -193,7 +231,7 @@ Dialog {
                     readOnly: true
                     wrapMode: Text.WordWrap
                     font.family: "monospace"
-                    font.pixelSize: 11
+                    font.pixelSize: Math.round(11 * backend.textSizePercent / 100)
                     text: root.diagnosticsText
                     color: theme.foreground
                     onActiveFocusChanged: backend.textInputActive = activeFocus

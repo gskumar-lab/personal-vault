@@ -35,7 +35,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: theme.muted
-            font.pixelSize: 13
+            font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
             text: qsTr("The encrypted files are not deleted. You can open the vault again with its paths and password.")
         }
         RowLayout {

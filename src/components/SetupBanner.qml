@@ -24,7 +24,7 @@ Rectangle {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: theme.foreground
-            font.pixelSize: 14
+            font.pixelSize: Math.round(14 * backend.textSizePercent / 100)
             text: !backend.gocryptfsAvailable
                   ? qsTr("gocryptfs is not installed.")
                   : qsTr("FUSE is not available.")
@@ -35,7 +35,7 @@ Rectangle {
             readOnly: true
             color: theme.muted
             font.family: "monospace"
-            font.pixelSize: 12
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
             selectByMouse: true
             text: root.command
         }
