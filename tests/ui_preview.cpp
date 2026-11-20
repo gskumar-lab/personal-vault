@@ -6,6 +6,7 @@
 #include <QMetaObject>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickItem>
 #include <QQuickWindow>
 #include <QTest>
 #include <QTemporaryDir>
@@ -129,6 +130,20 @@ int main(int argc, char **argv) {
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
                               Q_ARG(QVariant, QStringLiteral("create")));
     grab(window, output, QStringLiteral("create-form"));
+
+    // Dedicated change-locations form with aligned field/action buttons.
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
+                              Q_ARG(QVariant, QStringLiteral("locations")));
+    grab(window, output, QStringLiteral("locations-form"));
+    const auto *formTitle = window->findChild<QObject *>(QStringLiteral("formTitle"));
+    const auto *primary = window->findChild<QQuickItem *>(QStringLiteral("formPrimaryButton"));
+    const auto *secondary = window->findChild<QQuickItem *>(QStringLiteral("formSecondaryButton"));
+    if (!formTitle || !formTitle->property("text").toString().contains(QStringLiteral("Change vault locations")) ||
+        !primary || !secondary || qAbs(primary->width() - secondary->width()) > 1 ||
+        !qFuzzyCompare(primary->y(), secondary->y())) {
+        qWarning() << "change-locations form is missing or its buttons are misaligned";
+        return 1;
+    }
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showForm",
                               Q_ARG(QVariant, QStringLiteral("")));
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showHelp");

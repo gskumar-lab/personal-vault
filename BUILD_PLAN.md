@@ -820,9 +820,10 @@ theme background, accent for primary actions.
    - Primary: “Open in Files” (Space). Secondary: “Lock vault” (L).
    - Explanation: “Files are decrypted on the fly. Changes are written back
      encrypted.”
-4. **VaultForm** (create/open modes, replaces the content area)
+4. **VaultForm** (create/open/locations modes, replaces the content area)
    - Material `TextField`s: cipher path + Browse, mount path + Browse, optional
      name, password + repeat (create only).
+   - Field labels, Browse buttons, and action buttons share aligned columns.
    - Inline validation under each field.
    - Warning block for create: never edit the cipher folder; lost password =
      lost data; back up `gocryptfs.conf`.

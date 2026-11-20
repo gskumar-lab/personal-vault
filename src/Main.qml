@@ -72,6 +72,7 @@ ApplicationWindow {
         case "copied": return qsTr("Copied")
         case "installed": return qsTr("gocryptfs installed")
         case "forgotten": return qsTr("Vault forgotten")
+        case "locations": return qsTr("Locations updated")
         default: return detail
         }
     }
@@ -128,7 +129,7 @@ ApplicationWindow {
         sequence: "E"
         context: Qt.ApplicationShortcut
         enabled: !backend.textInputActive && !win.modalOpen && win.formMode === ""
-        onActivated: backend.hasVault ? win.showForm("open") : win.showForm("open")
+        onActivated: backend.hasVault ? win.showForm("locations") : win.showForm("open")
     }
     Shortcut {
         sequence: "S"
@@ -245,7 +246,8 @@ ApplicationWindow {
                 id: views
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                property int currentIndex: win.formMode === "create" || win.formMode === "open" ? 3
+                property int currentIndex: win.formMode === "create" || win.formMode === "open" ||
+                                           win.formMode === "locations" ? 3
                                           : backend.state === "unlocked" ? 2
                                           : backend.hasVault && !backend.vaultMissing ? 1 : 0
 
@@ -268,7 +270,7 @@ ApplicationWindow {
                     id: lockedView
                     anchors.fill: parent
                     visible: views.currentIndex === 1
-                    onChangeRequested: win.showForm("open")
+                    onChangeRequested: win.showForm("locations")
                     onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
                 }
                 UnlockedView {
@@ -290,6 +292,11 @@ ApplicationWindow {
                         backend.openVault(cipher, mount, name)
                         win.closeForm()
                     }
+                    onLocationsSaved: (cipher, mount, name) => {
+                        backend.openVault(cipher, mount, name)
+                        win.closeForm()
+                        toast.show(win.toastText("locations", ""))
+                    }
                 }
             }
         }
@@ -301,7 +308,7 @@ ApplicationWindow {
             visible: win.settingsVisible
             onChangeLocationsRequested: {
                 win.settingsVisible = false
-                win.showForm("open")
+                win.showForm("locations")
             }
             onForgetRequested: {
                 win.settingsVisible = false

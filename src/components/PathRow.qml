@@ -15,7 +15,7 @@ RowLayout {
         text: root.labelText
         color: theme.muted
         font.pixelSize: Math.round(13 * backend.textSizePercent / 100)
-        Layout.preferredWidth: 62
+        Layout.preferredWidth: Math.round(62 * backend.textSizePercent / 100)
     }
     TextInput {
         Layout.fillWidth: true
@@ -28,8 +28,10 @@ RowLayout {
         Accessible.name: root.labelText + " " + root.pathText
     }
     ToolButton {
+        objectName: "pathCopyButton"
         text: qsTr("Copy")
         flat: true
+        Layout.preferredWidth: Math.round(70 * backend.textSizePercent / 100)
         Accessible.name: qsTr("Copy")
         onClicked: {
             backend.copyToClipboard(root.pathText)

@@ -41,6 +41,7 @@ Dialog {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
+            Item { Layout.fillWidth: true }
             Button {
                 flat: true
                 Material.foreground: theme.danger

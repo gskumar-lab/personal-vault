@@ -11,10 +11,13 @@ Rectangle {
 
     property string mode: "create"
     property var validation: ({})
+    readonly property real fieldLabelWidth: Math.round(100 * backend.textSizePercent / 100)
+    readonly property real fieldButtonWidth: Math.round(92 * backend.textSizePercent / 100)
 
     signal cancelRequested()
     signal created(string cipher, string mount, string name, string password)
     signal opened(string cipher, string mount, string name)
+    signal locationsSaved(string cipher, string mount, string name)
 
     function setPath(purpose, path) {
         if (purpose === "cipher") cipherField.text = path
@@ -42,6 +45,8 @@ Rectangle {
             root.created(cipherField.text, mountField.text, nameField.text, passwordField.text)
             passwordField.clear()
             repeatField.clear()
+        } else if (root.mode === "locations") {
+            root.locationsSaved(cipherField.text, mountField.text, nameField.text)
         } else {
             root.opened(cipherField.text, mountField.text, nameField.text)
         }
@@ -55,11 +60,23 @@ Rectangle {
         spacing: 10
 
         Label {
+            id: titleLabel
+            objectName: "formTitle"
             Layout.fillWidth: true
             color: theme.foreground
             font.pixelSize: Math.round(20 * backend.textSizePercent / 100)
             font.bold: true
-            text: root.mode === "create" ? qsTr("Create a vault") : qsTr("Open an existing vault")
+            text: root.mode === "create" ? qsTr("Create a vault")
+                  : root.mode === "locations" ? qsTr("Change vault locations")
+                  : qsTr("Open an existing vault")
+        }
+        Label {
+            Layout.fillWidth: true
+            visible: root.mode === "locations"
+            wrapMode: Text.WordWrap
+            color: theme.muted
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
+            text: qsTr("Choose the existing cipher folder and where it should be mounted.")
         }
 
         Rectangle {
@@ -85,64 +102,101 @@ Rectangle {
                     width: parent.width
                     spacing: 10
 
-                    TextField {
-                        id: cipherField
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        placeholderText: qsTr("Cipher folder")
-                        inputMethodHints: Qt.ImhNoPredictiveText
-                        onTextChanged: root.revalidate()
-                        onAccepted: root.submit()
-                        onActiveFocusChanged: backend.textInputActive = activeFocus
-                        Accessible.name: qsTr("Cipher folder")
+                        Layout.fillHeight: false
+                        spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: false
+                            spacing: 8
+                            Label {
+                                text: qsTr("Cipher folder")
+                                color: theme.foreground
+                                Layout.preferredWidth: root.fieldLabelWidth
+                            }
+                            TextField {
+                                id: cipherField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("Cipher folder")
+                                inputMethodHints: Qt.ImhNoPredictiveText
+                                onTextChanged: root.revalidate()
+                                onAccepted: root.submit()
+                                onActiveFocusChanged: backend.textInputActive = activeFocus
+                                Accessible.name: qsTr("Cipher folder")
+                            }
+                            Button {
+                                objectName: "cipherBrowseButton"
+                                flat: true
+                                text: qsTr("Browse…")
+                                Layout.preferredWidth: root.fieldButtonWidth
+                                onClicked: backend.browseDirectory("cipher")
+                            }
+                        }
+                        Label {
+                            visible: Strings.validationText(root.validation.cipherError || "").length > 0
+                            color: theme.danger
+                            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
+                            Layout.leftMargin: root.fieldLabelWidth + 8
+                            text: Strings.validationText(root.validation.cipherError || "")
+                        }
                     }
-                    Label {
-                        visible: Strings.validationText(root.validation.cipherError || "").length > 0
-                        color: theme.danger
-                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
-                        text: Strings.validationText(root.validation.cipherError || "")
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: false
+                        spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: false
+                            spacing: 8
+                            Label {
+                                text: qsTr("Mount folder")
+                                color: theme.foreground
+                                Layout.preferredWidth: root.fieldLabelWidth
+                            }
+                            TextField {
+                                id: mountField
+                                Layout.fillWidth: true
+                                placeholderText: qsTr("Mount folder")
+                                inputMethodHints: Qt.ImhNoPredictiveText
+                                onTextChanged: root.revalidate()
+                                onAccepted: root.submit()
+                                onActiveFocusChanged: backend.textInputActive = activeFocus
+                                Accessible.name: qsTr("Mount folder")
+                            }
+                            Button {
+                                objectName: "mountBrowseButton"
+                                flat: true
+                                text: qsTr("Browse…")
+                                Layout.preferredWidth: root.fieldButtonWidth
+                                onClicked: backend.browseDirectory("mount")
+                            }
+                        }
+                        Label {
+                            visible: Strings.validationText(root.validation.mountError || "").length > 0
+                            color: theme.danger
+                            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
+                            Layout.leftMargin: root.fieldLabelWidth + 8
+                            text: Strings.validationText(root.validation.mountError || "")
+                        }
                     }
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: false
+                        spacing: 8
+                        Label {
+                            text: qsTr("Vault name")
+                            color: theme.foreground
+                            Layout.preferredWidth: root.fieldLabelWidth
+                        }
                         TextField {
-                            id: mountField
+                            id: nameField
                             Layout.fillWidth: true
-                            placeholderText: qsTr("Mount folder")
-                            inputMethodHints: Qt.ImhNoPredictiveText
-                            onTextChanged: root.revalidate()
+                            placeholderText: qsTr("Vault name")
                             onAccepted: root.submit()
                             onActiveFocusChanged: backend.textInputActive = activeFocus
-                            Accessible.name: qsTr("Mount folder")
+                            Accessible.name: qsTr("Vault name")
                         }
-                        Button {
-                            flat: true
-                            text: qsTr("Browse…")
-                            onClicked: backend.browseDirectory("mount")
-                        }
-                    }
-                    Label {
-                        visible: Strings.validationText(root.validation.mountError || "").length > 0
-                        color: theme.danger
-                        font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
-                        text: Strings.validationText(root.validation.mountError || "")
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: false
-                        Button {
-                            flat: true
-                            text: qsTr("Browse…")
-                            onClicked: backend.browseDirectory("cipher")
-                        }
-                        Item { Layout.fillWidth: true }
-                    }
-                    TextField {
-                        id: nameField
-                        Layout.fillWidth: true
-                        placeholderText: qsTr("Vault name")
-                        onAccepted: root.submit()
-                        onActiveFocusChanged: backend.textInputActive = activeFocus
-                        Accessible.name: qsTr("Vault name")
                     }
 
                     PasswordField {
@@ -214,14 +268,22 @@ Rectangle {
             Layout.fillHeight: false
             spacing: 10
             Button {
+                objectName: "formPrimaryButton"
                 Layout.fillWidth: true
                 Layout.fillHeight: false
-                text: root.mode === "create" ? qsTr("Create") : qsTr("Open")
+                Layout.preferredWidth: Math.round(180 * backend.textSizePercent / 100)
+                text: root.mode === "create" ? qsTr("Create")
+                      : root.mode === "locations" ? qsTr("Save locations")
+                      : qsTr("Open")
                 highlighted: true
                 enabled: !backend.busy && root.validation.ok === true
                 onClicked: root.submit()
             }
             Button {
+                objectName: "formSecondaryButton"
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Layout.preferredWidth: Math.round(180 * backend.textSizePercent / 100)
                 flat: true
                 text: qsTr("Cancel")
                 onClicked: root.cancelRequested()
