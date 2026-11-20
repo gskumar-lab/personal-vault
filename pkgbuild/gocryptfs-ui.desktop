@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Vault
+GenericName=Encrypted Vault
+Comment=Unlock encrypted gocryptfs vaults
+Exec=gocryptfs-ui
+TryExec=gocryptfs-ui
+Icon=gocryptfs-ui
+Terminal=false
+Categories=Utility;Security;
+Keywords=gocryptfs;encryption;vault;crypt;lock;
+StartupWMClass=gocryptfs-ui
+StartupNotify=true
