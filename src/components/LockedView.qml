@@ -20,6 +20,7 @@ Rectangle {
         passwordField.clear()
     }
     function focusPassword() { passwordField.focusField() }
+    function clearFocus() { passwordField.clearFocus() }
 
     ColumnLayout {
         anchors.fill: parent

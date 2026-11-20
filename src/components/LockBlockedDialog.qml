@@ -22,6 +22,8 @@ Dialog {
     signal forceRequested()
     signal cancelled()
 
+    onRejected: root.cancelled()
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 10
@@ -97,11 +99,14 @@ Dialog {
             Layout.fillHeight: false
             spacing: 8
             Button {
+                objectName: "lockBlockedRetryButton"
                 text: qsTr("Retry")
                 highlighted: true
+                focus: true
                 onClicked: root.retryRequested()
             }
             Button {
+                objectName: "lockBlockedForceButton"
                 flat: true
                 Material.foreground: theme.danger
                 text: qsTr("Force lock")
@@ -110,6 +115,7 @@ Dialog {
             }
             Item { Layout.fillWidth: true }
             Button {
+                objectName: "lockBlockedCancelButton"
                 flat: true
                 text: qsTr("Cancel")
                 onClicked: root.cancelled()

@@ -20,6 +20,10 @@ Dialog {
     signal lockAndQuitRequested()
     signal cancelled()
 
+    // Escape can be handled by the Dialog itself instead of the global
+    // shortcut; route both paths through the same cleanup.
+    onRejected: root.cancelled()
+
     // Width-only content lets the dialog derive its height from the labels and
     // buttons.
     ColumnLayout {
@@ -36,11 +40,14 @@ Dialog {
             spacing: 8
             Item { Layout.fillWidth: true }
             Button {
+                objectName: "quitLockButton"
                 text: qsTr("Lock and quit")
                 highlighted: true
+                focus: true
                 onClicked: root.lockAndQuitRequested()
             }
             Button {
+                objectName: "quitCancelButton"
                 flat: true
                 text: qsTr("Cancel")
                 onClicked: root.cancelled()

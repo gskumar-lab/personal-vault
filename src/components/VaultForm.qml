@@ -19,6 +19,14 @@ Rectangle {
     signal opened(string cipher, string mount, string name)
     signal locationsSaved(string cipher, string mount, string name)
 
+    function clearFocus() {
+        cipherField.focus = false
+        mountField.focus = false
+        nameField.focus = false
+        passwordField.clearFocus()
+        repeatField.clearFocus()
+    }
+
     function setPath(purpose, path) {
         if (purpose === "cipher") cipherField.text = path
         else if (purpose === "mount") mountField.text = path
@@ -117,6 +125,7 @@ Rectangle {
                             }
                             TextField {
                                 id: cipherField
+                                objectName: "cipherTextField"
                                 Layout.fillWidth: true
                                 placeholderText: qsTr("Cipher folder")
                                 inputMethodHints: Qt.ImhNoPredictiveText

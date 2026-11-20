@@ -215,5 +215,218 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    // --- Keybinds and lock/quit, verified against the real QML wiring ---
+    runner.autoFinish = true;
+    runner.exitCode = 0;
+    table.state = MountState::Mounted;
+    table.source = backend.cipherDir();
+    backend.unlock(QStringLiteral("preview-password"));
+    waitFor([&] { return backend.state() == QStringLiteral("unlocked"); });
+    if (backend.state() != QStringLiteral("unlocked")) {
+        qWarning() << "could not reach unlocked state for keybind checks";
+        return 1;
+    }
+    const auto isVisible = [&](const char *name) { return window->property(name).toBool(); };
+    waitFor([&] { return !backend.textInputActive(); });
+    if (backend.textInputActive()) {
+        qWarning() << "textInputActive stayed true after the form closed";
+        return 1;
+    }
+
+    // S opens Settings; while a modal is open the other keys must be inert.
+    QTest::keyClick(window, Qt::Key_S);
+    waitFor([&] { return isVisible("settingsVisible"); });
+    if (!isVisible("settingsVisible")) {
+        qWarning() << "S did not open Settings";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_L);
+    QTest::keyClick(window, Qt::Key_Q);
+    if (backend.state() != QStringLiteral("unlocked") || isVisible("quitVisible")) {
+        qWarning() << "keybinds fired while Settings was open";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return !isVisible("settingsVisible"); });
+    if (isVisible("settingsVisible")) {
+        qWarning() << "Esc did not close Settings";
+        return 1;
+    }
+
+    // ? and F1 open Help.
+    QTest::keyClick(window, Qt::Key_Question);
+    waitFor([&] { return isVisible("helpVisible"); });
+    if (!isVisible("helpVisible")) {
+        qWarning() << "? did not open Help";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return !isVisible("helpVisible"); });
+    QTest::keyClick(window, Qt::Key_F1);
+    waitFor([&] { return isVisible("helpVisible"); });
+    if (!isVisible("helpVisible")) {
+        qWarning() << "F1 did not open Help";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return !isVisible("helpVisible"); });
+
+    // C and E open the two forms; Esc closes them.
+    QTest::keyClick(window, Qt::Key_C);
+    waitFor([&] { return window->property("formMode").toString() == QStringLiteral("create"); });
+    if (window->property("formMode").toString() != QStringLiteral("create")) {
+        qWarning() << "C did not open the create form";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return window->property("formMode").toString().isEmpty(); });
+    QTest::keyClick(window, Qt::Key_E);
+    waitFor([&] { return window->property("formMode").toString() == QStringLiteral("locations"); });
+    if (window->property("formMode").toString() != QStringLiteral("locations")) {
+        qWarning() << "E did not open the locations form";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return window->property("formMode").toString().isEmpty(); });
+
+    // A focused text field suppresses the global single-key shortcuts.
+    QTest::keyClick(window, Qt::Key_C);
+    waitFor([&] { return window->property("formMode").toString() == QStringLiteral("create"); });
+    auto *cipherField = window->findChild<QQuickItem *>(QStringLiteral("cipherTextField"));
+    if (!cipherField) {
+        qWarning() << "could not find the cipher text field";
+        return 1;
+    }
+    cipherField->forceActiveFocus();
+    waitFor([&] { return backend.textInputActive(); });
+    if (!backend.textInputActive()) {
+        qWarning() << "focusing a text field did not set textInputActive";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_S);
+    QTest::keyClick(window, Qt::Key_L);
+    QTest::keyClick(window, Qt::Key_Q);
+    if (isVisible("settingsVisible") || backend.state() != QStringLiteral("unlocked") ||
+        isVisible("quitVisible")) {
+        qWarning() << "keybinds fired while text input was active";
+        return 1;
+    }
+    // Modifier shortcuts must still work while typing.
+    QTest::keyClick(window, Qt::Key_Equal, Qt::ControlModifier);
+    for (int i = 0; i < 100 && backend.textSizePercent() != 110; ++i)
+        QTest::qWait(50);
+    QTest::keyClick(window, Qt::Key_Minus, Qt::ControlModifier);
+    for (int i = 0; i < 100 && backend.textSizePercent() != 100; ++i)
+        QTest::qWait(50);
+    if (backend.textSizePercent() != 100) {
+        qWarning() << "text-size shortcuts did not work while text input was active";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return window->property("formMode").toString().isEmpty(); });
+
+    // Space activates a focused control instead of the global primary action.
+    auto *headerSettingsButton = window->findChild<QQuickItem *>(QStringLiteral("settingsButton"));
+    if (!headerSettingsButton) {
+        qWarning() << "could not find the Settings button";
+        return 1;
+    }
+    headerSettingsButton->forceActiveFocus();
+    QTest::keyClick(window, Qt::Key_Space);
+    waitFor([&] { return isVisible("settingsVisible"); });
+    if (!isVisible("settingsVisible")) {
+        qWarning() << "Space did not activate the focused Settings button";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return !isVisible("settingsVisible"); });
+
+    // L locks without quitting, and the window stays open.
+    table.state = MountState::Unmounted;
+    QTest::keyClick(window, Qt::Key_L);
+    waitFor([&] { return backend.state() == QStringLiteral("locked"); });
+    if (backend.state() != QStringLiteral("locked") || !window->isVisible() ||
+        runner.lastOp != QStringLiteral("lock")) {
+        qWarning() << "L did not lock the vault without quitting";
+        return 1;
+    }
+
+    // Restore the mounted state for the quit confirmation test.
+    table.state = MountState::Mounted;
+    table.source = backend.cipherDir();
+    backend.unlock(QStringLiteral("preview-password"));
+    waitFor([&] { return backend.state() == QStringLiteral("unlocked"); });
+    if (backend.textInputActive()) {
+        qWarning() << "textInputActive stayed true after unlock";
+        return 1;
+    }
+
+    // Q shows the confirmation; accepting it actually locks and closes.
+    QTest::keyClick(window, Qt::Key_Q);
+    waitFor([&] { return isVisible("quitVisible"); });
+    if (!isVisible("quitVisible")) {
+        qWarning() << "Q did not open the quit confirmation";
+        return 1;
+    }
+    // Esc cancels the native dialog and clears the deferred quit.
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return !isVisible("quitVisible"); });
+    if (isVisible("quitVisible") || window->property("quitAfterLock").toBool() ||
+        backend.state() != QStringLiteral("unlocked")) {
+        qWarning() << "Esc did not cancel the quit confirmation cleanly";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Q);
+    waitFor([&] { return isVisible("quitVisible"); });
+    if (!isVisible("quitVisible")) {
+        qWarning() << "Q did not reopen the quit confirmation";
+        return 1;
+    }
+    auto *lockButton = window->findChild<QQuickItem *>(QStringLiteral("quitLockButton"));
+    settle();
+    if (!lockButton || !lockButton->hasActiveFocus()) {
+        qWarning() << "Lock and quit is not focused by default";
+        return 1;
+    }
+    grab(window, output, QStringLiteral("quit-dialog"));
+    QTest::keyClick(window, Qt::Key_Return);
+    // The fake mount table must report the unmount for the lock to succeed.
+    table.state = MountState::Unmounted;
+    waitFor([&] { return backend.state() == QStringLiteral("locked") && !window->isVisible(); });
+    if (backend.state() != QStringLiteral("locked") || window->isVisible()) {
+        qWarning() << "lock and quit did not lock the vault and close the window";
+        return 1;
+    }
+    if (runner.lastOp != QStringLiteral("lock")) {
+        qWarning() << "lock and quit did not run the unmount operation";
+        return 1;
+    }
+
+    // With an already locked vault, Q quits immediately without a dialog.
+    window->show();
+    window->setProperty("allowClose", false);
+    window->setProperty("quitAfterLock", false);
+    waitFor([&] { return window->isVisible(); });
+    // Simulate the user clicking outside the password field before quitting.
+    QMetaObject::invokeMethod(window, "resetTextFocus");
+    waitFor([&] { return !backend.textInputActive(); });
+    // Return on a focused button activates it instead of submitting the
+    // password through the global shortcut.
+    headerSettingsButton->forceActiveFocus();
+    QTest::keyClick(window, Qt::Key_Return);
+    waitFor([&] { return isVisible("settingsVisible"); });
+    if (!isVisible("settingsVisible") || backend.state() != QStringLiteral("locked")) {
+        qWarning() << "Return did not activate the focused Settings button";
+        return 1;
+    }
+    QTest::keyClick(window, Qt::Key_Escape);
+    waitFor([&] { return !isVisible("settingsVisible"); });
+    QTest::keyClick(window, Qt::Key_Q);
+    waitFor([&] { return !window->isVisible(); });
+    if (window->isVisible() || isVisible("quitVisible")) {
+        qWarning() << "Q did not quit immediately from the locked state";
+        return 1;
+    }
+
     return 0;
 }

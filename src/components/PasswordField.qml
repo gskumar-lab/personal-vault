@@ -16,9 +16,11 @@ RowLayout {
         revealed = false
     }
     function focusField() { field.forceActiveFocus() }
+    function clearFocus() { field.focus = false }
 
     TextField {
         id: field
+        objectName: "passwordTextField"
         Layout.fillWidth: true
         placeholderText: qsTr("Password")
         echoMode: root.revealed ? TextInput.Normal : TextInput.Password

@@ -31,6 +31,15 @@ ApplicationWindow {
     property bool textInputActive: backend.textInputActive
     property bool modalOpen: win.helpVisible || win.settingsVisible || win.quitVisible ||
                              win.lockBlockedVisible || win.forgetVisible || backend.busy
+    // Space/Return must activate a focused control rather than firing the
+    // global primary action underneath it.
+    readonly property bool focusedControl: {
+        var item = win.activeFocusItem
+        return item instanceof Button || item instanceof ToolButton ||
+               item instanceof TextField || item instanceof TextInput ||
+               item instanceof ComboBox || item instanceof Switch ||
+               item instanceof CheckBox || item instanceof ScrollBar
+    }
 
     function showHelp() { win.helpVisible = !win.helpVisible }
     function showSettings() { win.settingsVisible = !win.settingsVisible }
@@ -46,13 +55,29 @@ ApplicationWindow {
         }
         form.focusFirst()
     }
+    function resetTextFocus() {
+        // Hidden TextFields keep their focus flag in Qt Quick and can reclaim
+        // focus later, leaving textInputActive stuck true and disabling the
+        // single-key shortcuts. Clear the flags, then move focus explicitly.
+        form.clearFocus()
+        lockedView.clearFocus()
+        contentRoot.forceActiveFocus()
+        backend.textInputActive = false
+    }
     function closeForm() {
         win.formMode = ""
         backend.clearError()
+        win.resetTextFocus()
     }
     function primaryAction() {
         if (backend.state === "locked") lockedView.submit()
         else if (backend.state === "unlocked") unlockedView.openFolder()
+    }
+    function maybeCloseAfterLock() {
+        if (!win.allowClose && win.quitAfterLock && backend.state === "locked" && !backend.busy) {
+            win.allowClose = true
+            win.close()
+        }
     }
     function requestQuit() {
         if (backend.busy)
@@ -98,13 +123,15 @@ ApplicationWindow {
     Shortcut {
         sequence: "Space"
         context: Qt.ApplicationShortcut
-        enabled: !backend.textInputActive && !win.modalOpen && win.formMode === ""
+        enabled: !backend.textInputActive && !win.modalOpen && win.formMode === "" &&
+                 !win.focusedControl
         onActivated: win.primaryAction()
     }
     Shortcut {
         sequence: "Return"
         context: Qt.ApplicationShortcut
-        enabled: !backend.textInputActive && !win.modalOpen && backend.state === "locked" && win.formMode === ""
+        enabled: !backend.textInputActive && !win.modalOpen && backend.state === "locked" &&
+                 win.formMode === "" && !win.focusedControl
         onActivated: lockedView.submit()
     }
     Shortcut {
@@ -187,6 +214,7 @@ ApplicationWindow {
     }
 
     Item {
+        id: contentRoot
         anchors.fill: parent
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
@@ -306,6 +334,7 @@ ApplicationWindow {
         SettingsDialog {
             id: settingsDialog
             visible: win.settingsVisible
+            onRejected: win.settingsVisible = false
             onChangeLocationsRequested: {
                 win.settingsVisible = false
                 win.showForm("locations")
@@ -331,6 +360,7 @@ ApplicationWindow {
         HelpOverlay {
             id: helpOverlay
             visible: win.helpVisible
+            onRejected: win.helpVisible = false
         }
         QuitDialog {
             id: quitDialog
@@ -368,13 +398,14 @@ ApplicationWindow {
     Connections {
         target: backend
         function onStateChanged() {
-            if (win.quitAfterLock && backend.state === "locked" && !backend.busy) {
-                win.allowClose = true
-                win.close()
+            win.maybeCloseAfterLock()
+            if (backend.state === "unlocked") {
+                if (form.mode !== "")
+                    win.formMode = ""
+                win.resetTextFocus()
             }
-            if (backend.state === "unlocked" && form.mode !== "")
-                win.formMode = ""
         }
+        function onBusyChanged() { win.maybeCloseAfterLock() }
         function onLockBlocked() { win.lockBlockedVisible = true }
         function onVaultCreated() {
             if (win.formMode === "create")

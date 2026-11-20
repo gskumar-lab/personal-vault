@@ -20,6 +20,8 @@ Dialog {
     signal forgetRequested()
     signal cancelled()
 
+    onRejected: root.cancelled()
+
     // Auto-sized dialogs need a width-only layout; anchoring to the parent
     // would collapse the content and leave only the title visible.
     ColumnLayout {
@@ -43,12 +45,15 @@ Dialog {
             spacing: 8
             Item { Layout.fillWidth: true }
             Button {
+                objectName: "forgetConfirmButton"
                 flat: true
+                focus: true
                 Material.foreground: theme.danger
                 text: qsTr("Forget vault")
                 onClicked: root.forgetRequested()
             }
             Button {
+                objectName: "forgetCancelButton"
                 flat: true
                 text: qsTr("Cancel")
                 onClicked: root.cancelled()
