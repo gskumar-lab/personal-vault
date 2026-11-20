@@ -101,7 +101,7 @@ int status(const QStringList &args) {
 
     if (json) {
         QJsonObject root;
-        root.insert(QStringLiteral("version"), QStringLiteral("0.1.2"));
+        root.insert(QStringLiteral("version"), QStringLiteral("0.1.3"));
         root.insert(QStringLiteral("hasVault"), config.hasVault());
         root.insert(QStringLiteral("vaultName"), config.vault().value(QStringLiteral("name")).toString());
         root.insert(QStringLiteral("cipherDir"), cipher);
@@ -235,7 +235,7 @@ int run(const QStringList &arguments) {
         return 0;
     const QString command = args.first();
     if (command == QLatin1String("--version") || command == QLatin1String("-v")) {
-        std::fputs("gocryptfs-ui 0.1.2\n", stdout);
+        std::fputs("gocryptfs-ui 0.1.3\n", stdout);
         return 0;
     }
     if (command == QLatin1String("askpass"))
