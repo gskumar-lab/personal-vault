@@ -35,18 +35,33 @@ arguments, configuration files, logs, or notifications.
 
 ## Install
 
-### Arch Linux / Omarchy
+Run the installer script on any supported distribution (Arch/Omarchy,
+Ubuntu/Debian, Fedora, openSUSE, or generic Linux):
 
 ```sh
 ./bin/install
 ```
 
-`bin/install` builds the release binary and runs `makepkg -fsi` from
-`pkgbuild/` (see [`pkgbuild/PKGBUILD`](pkgbuild/PKGBUILD)).
+`bin/install` detects your distribution from `/etc/os-release` (or accepts an
+explicit target: `arch`, `debian`, `ubuntu`, `fedora`, `opensuse`, `generic`),
+installs dependencies, and builds/installs the app.
+
+### Arch Linux / Omarchy
+
+```sh
+./bin/install arch
+```
+
+Builds the release binary and runs `makepkg -fsi` from `pkgbuild/` (see
+[`pkgbuild/PKGBUILD`](pkgbuild/PKGBUILD)).
 
 ### Ubuntu / Debian
 
-Install dependencies and build a `.deb` package (or install directly):
+```sh
+./bin/install debian
+```
+
+Or install manually and build a `.deb` package:
 
 ```sh
 sudo apt install build-essential debhelper qt6-base-dev qt6-declarative-dev \
@@ -63,6 +78,12 @@ sudo apt install ../personal-vault_*.deb
 ### Fedora
 
 ```sh
+./bin/install fedora
+```
+
+Or install manually:
+
+```sh
 sudo dnf install gcc-c++ make qt6-qtbase-devel qt6-qtdeclarative-devel \
   qt6-qtsvg-devel qt6-qtwayland gocryptfs fuse3 lsof xdg-desktop-portal \
   hicolor-icon-theme
@@ -74,6 +95,12 @@ sudo make -C build install
 An RPM spec is also provided at [`packaging/rpm/personal-vault.spec`](packaging/rpm/personal-vault.spec).
 
 ### openSUSE
+
+```sh
+./bin/install opensuse
+```
+
+Or install manually:
 
 ```sh
 sudo zypper install gcc-c++ make qt6-base-devel qt6-declarative-devel \

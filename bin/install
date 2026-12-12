@@ -2,6 +2,88 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-"$ROOT/bin/build"
-cd "$ROOT/pkgbuild"
-exec makepkg -fsi "$@"
+
+detect_distro() {
+    if [ "${1:-}" != "" ]; then
+        case "$1" in
+            arch|omarchy) printf 'arch\n'; return ;;
+            debian|ubuntu) printf 'debian\n'; return ;;
+            fedora|opensuse|generic) printf '%s\n' "$1"; return ;;
+        esac
+    fi
+    if [ -r /etc/os-release ]; then
+        # shellcheck disable=SC1091
+        . /etc/os-release
+        case "${ID:-} ${ID_LIKE:-}" in
+            *arch*|*omarchy*|*manjaro*|*endeavouros*|*cachyos*)
+                printf 'arch\n'
+                return
+                ;;
+            *ubuntu*|*debian*|*pop*|*linuxmint*)
+                printf 'debian\n'
+                return
+                ;;
+            *fedora*|*rhel*|*centos*|*rocky*|*almalinux*)
+                printf 'fedora\n'
+                return
+                ;;
+            *opensuse*|*suse*)
+                printf 'opensuse\n'
+                return
+                ;;
+        esac
+    fi
+    printf 'generic\n'
+}
+
+DISTRO="$(detect_distro "${1:-}")"
+case "${1:-}" in
+    arch|omarchy|debian|ubuntu|fedora|opensuse|generic) shift ;;
+esac
+
+case "$DISTRO" in
+    arch)
+        "$ROOT/bin/build"
+        cd "$ROOT/pkgbuild"
+        exec makepkg -fsi "$@"
+        ;;
+    debian)
+        sudo apt-get update
+        sudo apt-get install -y \
+            build-essential debhelper qt6-base-dev qt6-declarative-dev \
+            libqt6svg6-dev gocryptfs fuse3 lsof xdg-desktop-portal \
+            hicolor-icon-theme qt6-wayland \
+            qml6-module-qtquick qml6-module-qtquick-controls \
+            qml6-module-qtquick-layouts qml6-module-qtquick-templates \
+            qml6-module-qtquick-window
+        cd "$ROOT"
+        dpkg-buildpackage -us -uc -b
+        DEB_FILE="$(ls -t "$ROOT"/../personal-vault_*.deb 2>/dev/null | head -n 1)"
+        if [ -n "$DEB_FILE" ]; then
+            sudo apt-get install -y "$DEB_FILE"
+        else
+            "$ROOT/bin/build" PREFIX=/usr/local
+            sudo make -C "$ROOT/build" install
+        fi
+        ;;
+    fedora)
+        sudo dnf install -y \
+            gcc-c++ make qt6-qtbase-devel qt6-qtdeclarative-devel \
+            qt6-qtsvg-devel qt6-qtwayland gocryptfs fuse3 lsof \
+            xdg-desktop-portal hicolor-icon-theme
+        "$ROOT/bin/build" PREFIX=/usr/local
+        sudo make -C "$ROOT/build" install
+        ;;
+    opensuse)
+        sudo zypper install -y \
+            gcc-c++ make qt6-base-devel qt6-declarative-devel \
+            qt6-svg-devel qt6-wayland gocryptfs fuse3 lsof \
+            xdg-desktop-portal hicolor-icon-theme
+        "$ROOT/bin/build" PREFIX=/usr/local
+        sudo make -C "$ROOT/build" install
+        ;;
+    generic)
+        "$ROOT/bin/build" PREFIX=/usr/local
+        sudo make -C "$ROOT/build" install
+        ;;
+esac

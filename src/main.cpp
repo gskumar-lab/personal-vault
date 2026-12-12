@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
     if (Cli::isCliRequest(arguments)) {
         QCoreApplication app(argc, argv);
         app.setApplicationName(QStringLiteral("personal-vault"));
-        app.setApplicationVersion(QStringLiteral("0.1.4"));
+        app.setApplicationVersion(QStringLiteral("0.1.5"));
         return Cli::run(arguments);
     }
 
@@ -85,7 +85,7 @@ int main(int argc, char *argv[]) {
     QGuiApplication::setDesktopFileName(QStringLiteral("personal-vault"));
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("personal-vault"));
-    app.setApplicationVersion(QStringLiteral("0.1.4"));
+    app.setApplicationVersion(QStringLiteral("0.1.5"));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("personal-vault"),
                                        QIcon(QStringLiteral(":/personal-vault.svg"))));
 
