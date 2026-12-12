@@ -7,7 +7,7 @@ detect_distro() {
     if [ "${1:-}" != "" ]; then
         case "$1" in
             arch|omarchy) printf 'arch\n'; return ;;
-            debian|ubuntu) printf 'debian\n'; return ;;
+            debian|ubuntu|mint|linuxmint) printf 'debian\n'; return ;;
             fedora|opensuse|generic) printf '%s\n' "$1"; return ;;
         esac
     fi
@@ -38,7 +38,7 @@ detect_distro() {
 
 DISTRO="$(detect_distro "${1:-}")"
 case "${1:-}" in
-    arch|omarchy|debian|ubuntu|fedora|opensuse|generic) shift ;;
+    arch|omarchy|debian|ubuntu|mint|linuxmint|fedora|opensuse|generic) shift ;;
 esac
 
 case "$DISTRO" in

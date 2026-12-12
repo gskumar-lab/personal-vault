@@ -36,7 +36,7 @@ arguments, configuration files, logs, or notifications.
 ## Install
 
 Clone the repository and run the installer script on any supported distribution
-(Arch/Omarchy, Ubuntu/Debian, Fedora, openSUSE, or generic Linux):
+(Arch/Omarchy, Ubuntu/Debian/Linux Mint, Fedora, openSUSE, or generic Linux):
 
 ```sh
 git clone https://github.com/gskumar-lab/personal-vault.git
@@ -45,8 +45,8 @@ cd personal-vault
 ```
 
 `bin/install` detects your distribution from `/etc/os-release` (or accepts an
-explicit target: `arch`, `debian`, `ubuntu`, `fedora`, `opensuse`, `generic`),
-installs dependencies, and builds/installs the app.
+explicit target: `arch`, `debian`, `ubuntu`, `linuxmint`, `fedora`, `opensuse`,
+`generic`), installs dependencies, and builds/installs the app.
 
 ### Arch Linux / Omarchy
 
@@ -57,10 +57,10 @@ installs dependencies, and builds/installs the app.
 Builds the release binary and runs `makepkg -fsi` from `pkgbuild/` (see
 [`pkgbuild/PKGBUILD`](pkgbuild/PKGBUILD)).
 
-### Ubuntu / Debian
+### Ubuntu / Debian / Linux Mint
 
 ```sh
-./bin/install debian
+./bin/install debian   # or: ./bin/install linuxmint
 ```
 
 Or install manually and build a `.deb` package:
