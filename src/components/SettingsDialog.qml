@@ -11,8 +11,17 @@ Dialog {
     width: Math.round(Math.min(560 * backend.textSizePercent / 100,
                               parent ? parent.width - 32 : 560))
     height: Math.round(Math.min(760, parent ? parent.height - 32 : 760))
+    anchors.centerIn: Overlay.overlay
     standardButtons: Dialog.Close
     padding: 20
+
+    background: Rectangle {
+        color: theme.surface
+        radius: Math.min(8, theme.radius)
+        border.width: 1
+        border.color: theme.elevated
+    }
+    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.65) }
 
     // Dialogs live in the window overlay, so Material values do not inherit
     // from ApplicationWindow.
