@@ -14,10 +14,10 @@ bool SingleInstance::acquire() {
     QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (runtime.isEmpty())
         runtime = QDir::tempPath();
-    const QString name = QStringLiteral("gocryptfs-ui-%1").arg(QCoreApplication::applicationPid());
+    const QString name = QStringLiteral("personal-vault-%1").arg(QCoreApplication::applicationPid());
     // Use a uid-scoped socket so different users do not collide.
     const QString uid = QString::number(::getuid());
-    m_socketPath = runtime + QStringLiteral("/gocryptfs-ui-%1.sock").arg(uid);
+    m_socketPath = runtime + QStringLiteral("/personal-vault-%1.sock").arg(uid);
     Q_UNUSED(name)
 
     QLocalSocket probe;

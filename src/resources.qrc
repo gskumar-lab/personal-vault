@@ -20,6 +20,6 @@
         <file alias="components/Toast.qml">components/Toast.qml</file>
         <file alias="strings.js">strings.js</file>
         <file alias="i18n/en.json">i18n/en.json</file>
-        <file alias="gocryptfs-ui.svg">gocryptfs-ui.svg</file>
+        <file alias="personal-vault.svg">personal-vault.svg</file>
     </qresource>
 </RCC>

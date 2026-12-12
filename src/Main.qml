@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: 720
     minimumHeight: 520
     visible: true
-    title: qsTr("Vault")
+    title: qsTr("Personal Vault")
     color: theme.background
 
     Material.theme: Material.Dark
@@ -225,7 +225,7 @@ ApplicationWindow {
 
             HeaderBar {
                 Layout.fillWidth: true
-                title: backend.hasVault ? backend.vaultName : qsTr("Vault")
+                title: backend.hasVault ? backend.vaultName : qsTr("Personal Vault")
                 statusText: backend.state === "unlocked" ? qsTr("Unlocked")
                             : backend.state === "unlocking" ? qsTr("Unlocking…")
                             : backend.state === "locking" ? qsTr("Locking…")

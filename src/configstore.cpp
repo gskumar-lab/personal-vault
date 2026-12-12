@@ -31,7 +31,7 @@ QString defaultName(const QString &cipherDir) {
 QString defaultConfigDirectory() {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
     return (base.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : base) +
-           QStringLiteral("/gocryptfs-ui");
+           QStringLiteral("/personal-vault");
 }
 }  // namespace
 

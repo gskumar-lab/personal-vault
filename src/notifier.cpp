@@ -29,13 +29,13 @@ uint Notifier::notify(const QString &summary, const QString &body, int urgency,
         return 0;
     QDBusInterface interface(kService, kPath, kInterface, QDBusConnection::sessionBus());
     QVariantMap hints;
-    hints.insert(QStringLiteral("desktop-entry"), QStringLiteral("gocryptfs-ui"));
+    hints.insert(QStringLiteral("desktop-entry"), QStringLiteral("personal-vault"));
     hints.insert(QStringLiteral("urgency"), urgency);
     QStringList actionList;
     for (const auto &action : actions)
         actionList << action << action;
-    QDBusReply<uint> reply = interface.call(QStringLiteral("Notify"), QStringLiteral("gocryptfs-ui"),
-                                            0U, QStringLiteral("gocryptfs-ui"), summary, body,
+    QDBusReply<uint> reply = interface.call(QStringLiteral("Notify"), QStringLiteral("Personal Vault"),
+                                            0U, QStringLiteral("personal-vault"), summary, body,
                                             actionList, hints, -1);
     return reply.isValid() ? reply.value() : 0U;
 }

@@ -32,7 +32,7 @@ constexpr QFileDevice::Permissions kAllPermissions =
     QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
 }  // namespace
 
-class GocryptfsUiTests : public QObject {
+class PersonalVaultTests : public QObject {
     Q_OBJECT
 
 private slots:
@@ -98,10 +98,10 @@ private slots:
 
     void configUsesXdgConfigHome() {
         const QByteArray original = qgetenv("XDG_CONFIG_HOME");
-        qputenv("XDG_CONFIG_HOME", QByteArray("/tmp/gocryptfs-ui-xdg"));
+        qputenv("XDG_CONFIG_HOME", QByteArray("/tmp/personal-vault-xdg"));
         ConfigStore store;
-        QCOMPARE(store.configDirectory(), QStringLiteral("/tmp/gocryptfs-ui-xdg/gocryptfs-ui"));
-        QCOMPARE(store.path(), QStringLiteral("/tmp/gocryptfs-ui-xdg/gocryptfs-ui/config.json"));
+        QCOMPARE(store.configDirectory(), QStringLiteral("/tmp/personal-vault-xdg/personal-vault"));
+        QCOMPARE(store.path(), QStringLiteral("/tmp/personal-vault-xdg/personal-vault/config.json"));
         if (original.isEmpty())
             qunsetenv("XDG_CONFIG_HOME");
         else
@@ -201,7 +201,7 @@ private slots:
 
     void buildArgsAndExitMapping() {
         const auto mount = GocryptfsRunner::buildMountArgs(
-            QStringLiteral("/usr/bin/gocryptfs-ui"), QStringLiteral("/run/askpass.sock"),
+            QStringLiteral("/usr/bin/personal-vault"), QStringLiteral("/run/askpass.sock"),
             QStringLiteral("/cipher"), QStringLiteral("/mount"), 15);
         QVERIFY(mount.contains(QStringLiteral("-fg")));
         QVERIFY(mount.contains(QStringLiteral("-nosyslog")));
@@ -223,13 +223,13 @@ private slots:
     }
 
     void cliRequestDetection() {
-        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("--version")}));
-        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("status")}));
-        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("doctor"),
+        QVERIFY(Cli::isCliRequest({QStringLiteral("personal-vault"), QStringLiteral("--version")}));
+        QVERIFY(Cli::isCliRequest({QStringLiteral("personal-vault"), QStringLiteral("status")}));
+        QVERIFY(Cli::isCliRequest({QStringLiteral("personal-vault"), QStringLiteral("doctor"),
                                    QStringLiteral("--json")}));
-        QVERIFY(Cli::isCliRequest({QStringLiteral("gocryptfs-ui"), QStringLiteral("askpass"),
+        QVERIFY(Cli::isCliRequest({QStringLiteral("personal-vault"), QStringLiteral("askpass"),
                                    QStringLiteral("/tmp/sock")}));
-        QVERIFY(!Cli::isCliRequest({QStringLiteral("gocryptfs-ui")}));
+        QVERIFY(!Cli::isCliRequest({QStringLiteral("personal-vault")}));
     }
 
     void lsofParsing() {
@@ -729,8 +729,8 @@ int main(int argc, char **argv) {
         return Cli::run(args);
     }
     QGuiApplication app(argc, argv);
-    GocryptfsUiTests tests;
+    PersonalVaultTests tests;
     return QTest::qExec(&tests, argc, argv);
 }
 
-#include "gocryptfs_ui_tests.moc"
+#include "personal_vault_tests.moc"

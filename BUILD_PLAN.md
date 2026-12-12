@@ -1,4 +1,4 @@
-# gocryptfs-ui — Native Omarchy Vault Manager
+# gocryptfs-gui — Native Omarchy Vault Manager
 
 **Build plan only. No application code has been written or built yet.**
 
@@ -43,7 +43,7 @@ Replace the Bash TUI with a native Omarchy desktop app that:
   accent, live language, Hyprland corner radius, keyboard-first.
 - Is installable as an Arch package and appears in the Omarchy launcher.
 
-**Name decision:** `gocryptfs-ui` for the binary, package, desktop file, icon,
+**Name decision:** `gocryptfs-gui` for the binary, package, desktop file, icon,
 Qt desktop file name, and Wayland app id. The working directory and legacy
 script already use this name. If a shorter name (`vault`, `crypt`) is preferred,
 decide **before** writing files; it is a mechanical rename across the plan.
@@ -58,7 +58,7 @@ disappear.
 | Legacy behavior | Native equivalent |
 |---|---|
 | `check_dependencies` offers to install gocryptfs | Setup banner with install-in-terminal, copy-command, retry |
-| Config at `~/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf` | Import once into `~/.config/gocryptfs-ui/config.json`; never modify the old file |
+| Config at `~/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf` | Import once into `~/.config/gocryptfs-gui/config.json`; never modify the old file |
 | Defaults `~/.vault_cipher` and `~/Vault` | Same suggested defaults; only create on user action |
 | `do_init`: `mkdir -p`, `chmod 700`, `gocryptfs -init` | Create-vault form, 0700 directories, init via secure askpass channel |
 | “Never manually edit files inside CIPHER_DIR” | Permanent warning in the create form and Settings |
@@ -88,7 +88,7 @@ These are the defaults this plan assumes. Change them before coding if needed.
 
 | Decision | Default | Notes |
 |---|---|---|
-| App name | `gocryptfs-ui` | See §1 |
+| App name | `gocryptfs-gui` | See §1 |
 | Vault model | One active vault | Legacy parity; schema designed for a later list |
 | Multi-vault library | Out of v1 | Phase 5 |
 | Password storage | None | No keyring, no “remember me” |
@@ -145,7 +145,7 @@ Match the Omarchy app conventions: flat `src/`, qmake6, one binary, resources
 compiled in, tests beside the app.
 
 ```text
-gocryptfs-ui.pro
+gocryptfs-gui.pro
 bin/build
 bin/test
 bin/install
@@ -182,17 +182,17 @@ src/components/QuitDialog.qml
 src/components/Toast.qml
 src/i18n/en.json
 src/resources.qrc
-src/gocryptfs-ui.svg
-tests/gocryptfs_ui_tests.pro
-tests/gocryptfs_ui_tests.cpp
+src/gocryptfs-gui.svg
+tests/gocryptfs_gui_tests.pro
+tests/gocryptfs_gui_tests.cpp
 tests/fakes/fakegocryptfsrunner.h
 tests/fakes/fakemounttable.h
 tests/fakes/fakenotifier.h
 tests/fakes/fakefilepicker.h
 tests/ui_preview.cpp                         (offscreen screenshot harness)
 pkgbuild/PKGBUILD
-pkgbuild/gocryptfs-ui.desktop
-pkgbuild/gocryptfs-ui.svg
+pkgbuild/gocryptfs-gui.desktop
+pkgbuild/gocryptfs-gui.svg
 README.md
 LICENSE
 .gitignore
@@ -248,14 +248,14 @@ error. Ignore or disable actions while `busy`.
 Order matters:
 
 1. Parse `argv` **before** creating a GUI:
-   - `gocryptfs-ui askpass <socket>` → run the minimal helper and exit.
+   - `gocryptfs-gui askpass <socket>` → run the minimal helper and exit.
      Must not create `QGuiApplication`, theme, or translator.
-   - `gocryptfs-ui status [--json]`, `doctor [--json]`, `--version` → CLI,
+   - `gocryptfs-gui status [--json]`, `doctor [--json]`, `--version` → CLI,
      no GUI, no display required.
 2. Create `QGuiApplication`.
-3. `setApplicationName("gocryptfs-ui")`, `setApplicationVersion("0.1.3")`,
-   `setDesktopFileName("gocryptfs-ui")`, `setWindowIcon(...)`.
-   Use the installed theme icon, with `:/gocryptfs-ui.svg` as fallback.
+3. `setApplicationName("gocryptfs-gui")`, `setApplicationVersion("0.1.3")`,
+   `setDesktopFileName("gocryptfs-gui")`, `setWindowIcon(...)`.
+   Use the installed theme icon, with `:/gocryptfs-gui.svg` as fallback.
 4. `QQuickStyle::setStyle("Material")` before the engine.
 5. Install `Translator` (before anything is translated), create `Theme`.
 6. Single-instance check: if a primary instance is running, send `activate`
@@ -273,7 +273,7 @@ with portal/D-Bus behavior and debugging).
 
 ### 7.2 `ConfigStore`
 
-Path: `${XDG_CONFIG_HOME:-$HOME/.config}/gocryptfs-ui/config.json`, mode 0600,
+Path: `${XDG_CONFIG_HOME:-$HOME/.config}/gocryptfs-gui/config.json`, mode 0600,
 directory 0700. Atomic writes with `QSaveFile`.
 
 Schema (v1):
@@ -369,7 +369,7 @@ its stdout. Use our own binary as that program and a private Unix socket as
 the channel.
 
 - `AskpassServer::start()`:
-  - Runtime dir `${XDG_RUNTIME_DIR}/gocryptfs-ui`, mode 0700. Fallback to
+  - Runtime dir `${XDG_RUNTIME_DIR}/gocryptfs-gui`, mode 0700. Fallback to
     `QStandardPaths::RuntimeLocation`, then a 0700 dir under `QTemporaryDir`.
   - Socket `askpass-<pid>-<random>.sock`, `QLocalServer::UserAccessOption`,
     mode 0600.
@@ -382,7 +382,7 @@ the channel.
 - `stop()`: close server, remove socket file, clear the queue.
 - The server lives only for the operation; never across attempts.
 
-**Helper mode** (`gocryptfs-ui askpass <socket>`):
+**Helper mode** (`gocryptfs-gui askpass <socket>`):
 
 - Minimal `QCoreApplication`; `QLocalSocket` needs an event-loop-capable
   application object, but `waitForConnected`/`waitForReadyRead` work without
@@ -497,7 +497,7 @@ not kill processes.
 - `notify(summary, body, urgency, actions)` returns an id; keep the id for the
   unlock notification’s `open` action.
 - Connect `ActionInvoked(uint, QString)`; emit `actionInvoked(key)`.
-- Hints: `desktop-entry: "gocryptfs-ui"`, `urgency` (0/1/2).
+- Hints: `desktop-entry: "gocryptfs-gui"`, `urgency` (0/1/2).
 - Strings come from `tr()`; the language can change, but existing
   notifications are ephemeral.
 - If the service is absent, silently no-op (or disable the setting with a
@@ -506,7 +506,7 @@ not kill processes.
 
 ### 7.9 `SingleInstance`
 
-- `QLocalServer` name `gocryptfs-ui-<uid>` in the runtime dir.
+- `QLocalServer` name `gocryptfs-gui-<uid>` in the runtime dir.
 - Second launch sends `activate\n` and exits 0.
 - First instance raises/activates the window:
   `win.showNormal(); win.raise(); win.requestActivate()`.
@@ -1011,12 +1011,12 @@ gocryptfs -version
 
 # Init (one extpass call; no confirmation)
 gocryptfs -init \
-  -extpass /usr/bin/gocryptfs-ui -extpass askpass -extpass /run/user/1000/gocryptfs-ui/askpass-...sock \
+  -extpass /usr/bin/gocryptfs-gui -extpass askpass -extpass /run/user/1000/gocryptfs-gui/askpass-...sock \
   -- /home/user/.vault_cipher
 
 # Mount (one extpass call; stays in foreground)
 gocryptfs -fg -nosyslog \
-  -extpass /usr/bin/gocryptfs-ui -extpass askpass -extpass /run/user/1000/gocryptfs-ui/askpass-...sock \
+  -extpass /usr/bin/gocryptfs-gui -extpass askpass -extpass /run/user/1000/gocryptfs-gui/askpass-...sock \
   -- /home/user/.vault_cipher /home/user/Vault
 
 # Optional idle auto-unmount
@@ -1118,7 +1118,7 @@ fusermount3 -uz /home/user/Vault   # lazy, only with confirmation
 - If gocryptfs is missing:
   - Show the package command: `omarchy pkg add gocryptfs`.
   - “Open terminal to install” runs
-    `xdg-terminal-exec --app-id=gocryptfs-ui-install -e omarchy pkg add gocryptfs`.
+    `xdg-terminal-exec --app-id=gocryptfs-gui-install -e omarchy pkg add gocryptfs`.
   - Poll `QStandardPaths::findExecutable("gocryptfs")` every 2 s for 60 s,
     then refresh.
   - “Copy command” fallback.
@@ -1129,7 +1129,7 @@ fusermount3 -uz /home/user/Vault   # lazy, only with confirmation
 `pkgbuild/PKGBUILD`:
 
 ```sh
-pkgname=gocryptfs-ui
+pkgname=gocryptfs-gui
 pkgver=0.1.3
 pkgrel=1
 pkgdesc='Unlock encrypted gocryptfs vaults from the desktop'
@@ -1151,12 +1151,12 @@ build() {
 
 package() {
   cd "$startdir/.."
-  install -Dm755 build/gocryptfs-ui "$pkgdir/usr/bin/gocryptfs-ui"
+  install -Dm755 build/gocryptfs-gui "$pkgdir/usr/bin/gocryptfs-gui"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 pkgbuild/gocryptfs-ui.svg \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/gocryptfs-ui.svg"
-  install -Dm644 pkgbuild/gocryptfs-ui.desktop \
-    "$pkgdir/usr/share/applications/gocryptfs-ui.desktop"
+  install -Dm644 pkgbuild/gocryptfs-gui.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/gocryptfs-gui.svg"
+  install -Dm644 pkgbuild/gocryptfs-gui.desktop \
+    "$pkgdir/usr/share/applications/gocryptfs-gui.desktop"
 }
 ```
 
@@ -1168,13 +1168,13 @@ Type=Application
 Name=Vault
 GenericName=Encrypted Vault
 Comment=Unlock encrypted gocryptfs vaults
-Exec=gocryptfs-ui
-TryExec=gocryptfs-ui
-Icon=gocryptfs-ui
+Exec=gocryptfs-gui
+TryExec=gocryptfs-gui
+Icon=gocryptfs-gui
 Terminal=false
 Categories=Utility;Security;
 Keywords=gocryptfs;encryption;vault;crypt;lock;
-StartupWMClass=gocryptfs-ui
+StartupWMClass=gocryptfs-gui
 StartupNotify=true
 ```
 
@@ -1215,11 +1215,11 @@ Build scripts exactly as the Omarchy template:
 Useful for agents/diagnostics, not a second UI.
 
 ```text
-gocryptfs-ui                  # GUI
-gocryptfs-ui --version
-gocryptfs-ui status [--json]
-gocryptfs-ui doctor [--json]
-gocryptfs-ui askpass <socket> # internal
+gocryptfs-gui                  # GUI
+gocryptfs-gui --version
+gocryptfs-gui status [--json]
+gocryptfs-gui doctor [--json]
+gocryptfs-gui askpass <socket> # internal
 ```
 
 - `status`: read config + mount table; report vault paths, state, mount source,
@@ -1236,7 +1236,7 @@ gocryptfs-ui askpass <socket> # internal
 
 ## 16. Testing strategy
 
-### Unit tests (`tests/gocryptfs_ui_tests.cpp`)
+### Unit tests (`tests/gocryptfs_gui_tests.cpp`)
 
 Config:
 
@@ -1363,7 +1363,7 @@ packaging/docs/i18n (C). Merge at the integration test.
 ### Phase 0 — Scaffold
 
 - [ ] `git init`; add `.gitignore`, `LICENSE` (MIT + Omacut/Monologue notice).
-- [ ] `gocryptfs-ui.pro` with `core gui qml quick quickcontrols2 network dbus`.
+- [ ] `gocryptfs-gui.pro` with `core gui qml quick quickcontrols2 network dbus`.
 - [ ] `bin/build`, `bin/test`, `bin/install` (executable).
 - [ ] Empty `Main.qml` window with theme/translator context properties.
 - [ ] `src/resources.qrc`; icon placeholder.
@@ -1498,8 +1498,8 @@ A release is done when all are true:
 
 ## 20. Open questions / decisions to confirm before coding
 
-1. **Name:** keep `gocryptfs-ui`, or use a short Omarchy-style name (`vault`,
-   `crypt`)? The plan assumes `gocryptfs-ui`.
+1. **Name:** keep `gocryptfs-gui`, or use a short Omarchy-style name (`vault`,
+   `crypt`)? The plan assumes `gocryptfs-gui`.
 2. **Multi-vault:** v1 single vault, or add a vault list now? Plan: later.
 3. **Password change:** include in v1 only if the stdin/PTY path is tested;
    otherwise Phase 4.

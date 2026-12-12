@@ -5,7 +5,7 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 mkdir -p "$ROOT/build/tests"
 cd "$ROOT/build/tests"
 
-qmake6 "$ROOT/tests/gocryptfs_ui_tests.pro"
+qmake6 "$ROOT/tests/personal_vault_tests.pro"
 make -j"$(nproc)"
 
-QT_QPA_PLATFORM=offscreen ./gocryptfs_ui_tests "$@"
+QT_QPA_PLATFORM=offscreen ./personal_vault_tests "$@"

@@ -5,7 +5,7 @@
 #include <QString>
 #include <QVariantMap>
 
-// JSON config at ${XDG_CONFIG_HOME:-$HOME/.config}/gocryptfs-ui/config.json.
+// JSON config at ${XDG_CONFIG_HOME:-$HOME/.config}/personal-vault/config.json.
 // Contains paths and settings only; never a secret. The legacy shell config is
 // read once and never modified.
 class ConfigStore : public QObject {

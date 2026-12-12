@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Personal Vault
+GenericName=Encrypted Vault
+Comment=Unlock encrypted gocryptfs vaults
+Exec=personal-vault
+TryExec=personal-vault
+Icon=personal-vault
+Terminal=false
+Categories=Utility;Security;
+Keywords=personal-vault;gocryptfs;encryption;vault;crypt;lock;
+StartupWMClass=personal-vault
+StartupNotify=true

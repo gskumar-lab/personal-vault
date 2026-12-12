@@ -1,7 +1,7 @@
 QT += core gui qml quick quickcontrols2 network dbus svg
 
 CONFIG += c++17 release
-TARGET = gocryptfs-ui
+TARGET = personal-vault
 TEMPLATE = app
 
 INCLUDEPATH += src

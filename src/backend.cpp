@@ -705,7 +705,7 @@ void Backend::setSetting(const QString &key, const QVariant &value) {
 
 QString Backend::copyDiagnostics() const {
     QStringList lines;
-    lines << QStringLiteral("gocryptfs-ui %1").arg(appVersion());
+    lines << QStringLiteral("personal-vault %1").arg(appVersion());
     lines << QStringLiteral("gocryptfs: %1 %2")
                  .arg(m_runner->available() ? QStringLiteral("yes") : QStringLiteral("no"),
                       m_runner->version());
@@ -727,7 +727,7 @@ QString Backend::copyDiagnostics() const {
 
 void Backend::launchInstaller() {
     QProcess::startDetached(QStringLiteral("xdg-terminal-exec"),
-                            {QStringLiteral("--app-id=gocryptfs-ui-install"), QStringLiteral("-e"),
+                            {QStringLiteral("--app-id=personal-vault-install"), QStringLiteral("-e"),
                              QStringLiteral("omarchy"), QStringLiteral("pkg"),
                              QStringLiteral("add"), QStringLiteral("gocryptfs")});
     m_installerTicks = 0;

@@ -1,4 +1,4 @@
-// gocryptfs-ui — one window for one encrypted vault.
+// personal-vault — one window for one encrypted vault.
 
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -75,19 +75,19 @@ int main(int argc, char *argv[]) {
         arguments.append(QString::fromLocal8Bit(argv[i]));
     if (Cli::isCliRequest(arguments)) {
         QCoreApplication app(argc, argv);
-        app.setApplicationName(QStringLiteral("gocryptfs-ui"));
+        app.setApplicationName(QStringLiteral("personal-vault"));
         app.setApplicationVersion(QStringLiteral("0.1.3"));
         return Cli::run(arguments);
     }
 
     // Set the Wayland app id before the platform plugin initializes so the
     // desktop portal does not warn about a late/mismatched application id.
-    QGuiApplication::setDesktopFileName(QStringLiteral("gocryptfs-ui"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("personal-vault"));
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("gocryptfs-ui"));
+    app.setApplicationName(QStringLiteral("personal-vault"));
     app.setApplicationVersion(QStringLiteral("0.1.3"));
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("gocryptfs-ui"),
-                                       QIcon(QStringLiteral(":/gocryptfs-ui.svg"))));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("personal-vault"),
+                                       QIcon(QStringLiteral(":/personal-vault.svg"))));
 
     QQuickStyle::setStyle(QStringLiteral("Material"));
 

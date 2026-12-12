@@ -24,17 +24,17 @@ int askpass(const QString &socketPath) {
     QLocalSocket socket;
     socket.connectToServer(socketPath);
     if (!socket.waitForConnected(kAskpassTimeoutMs)) {
-        std::fputs("gocryptfs-ui askpass: could not connect to socket\n", stderr);
+        std::fputs("personal-vault askpass: could not connect to socket\n", stderr);
         return 1;
     }
     if (!socket.waitForReadyRead(kAskpassTimeoutMs)) {
-        std::fputs("gocryptfs-ui askpass: timed out waiting for password\n", stderr);
+        std::fputs("personal-vault askpass: timed out waiting for password\n", stderr);
         return 1;
     }
     QByteArray secret = socket.readAll();
     socket.disconnectFromServer();
     if (secret.isEmpty()) {
-        std::fputs("gocryptfs-ui askpass: no password supplied\n", stderr);
+        std::fputs("personal-vault askpass: no password supplied\n", stderr);
         return 1;
     }
     if (secret.endsWith('\n'))
@@ -113,7 +113,7 @@ int status(const QStringList &args) {
         root.insert(QStringLiteral("fuseAvailable"), fuseAvailable);
         std::fputs(QJsonDocument(root).toJson(QJsonDocument::Indented).constData(), stdout);
     } else {
-        printValue(QStringLiteral("gocryptfs-ui"), QStringLiteral("status"));
+        printValue(QStringLiteral("personal-vault"), QStringLiteral("status"));
         printValue(QStringLiteral("hasVault"), config.hasVault() ? QStringLiteral("yes") : QStringLiteral("no"));
         printValue(QStringLiteral("vaultName"), config.vault().value(QStringLiteral("name")).toString());
         printValue(QStringLiteral("cipher"), cipher);
@@ -235,7 +235,7 @@ int run(const QStringList &arguments) {
         return 0;
     const QString command = args.first();
     if (command == QLatin1String("--version") || command == QLatin1String("-v")) {
-        std::fputs("gocryptfs-ui 0.1.3\n", stdout);
+        std::fputs("personal-vault 0.1.3\n", stdout);
         return 0;
     }
     if (command == QLatin1String("askpass"))

@@ -23,7 +23,7 @@ bool AskpassServer::start() {
         runtime = m_fallbackDir.path();
     }
     QDir base(runtime);
-    QString directory = base.filePath(QStringLiteral("gocryptfs-ui"));
+    QString directory = base.filePath(QStringLiteral("personal-vault"));
     if (!QDir().mkpath(directory))
         directory = runtime;
     QFile::setPermissions(directory, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);

@@ -1,6 +1,6 @@
 QT += core gui qml quick quickcontrols2 testlib dbus svg
 CONFIG += c++17 testcase console
-TARGET = gocryptfs_ui_tests
+TARGET = personal_vault_tests
 TEMPLATE = app
 
 INCLUDEPATH += ../src ../tests/fakes
@@ -25,7 +25,7 @@ HEADERS += \
     fakes/fakefilepicker.h
 
 SOURCES += \
-    gocryptfs_ui_tests.cpp \
+    personal_vault_tests.cpp \
     ../src/backend.cpp \
     ../src/cli.cpp \
     ../src/configstore.cpp \

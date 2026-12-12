@@ -22,7 +22,7 @@ Rectangle {
         spacing: 12
 
         Image {
-            source: "qrc:/gocryptfs-ui.svg"
+            source: "qrc:/personal-vault.svg"
             width: 30
             height: 30
             sourceSize.width: 60

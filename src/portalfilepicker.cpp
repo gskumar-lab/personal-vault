@@ -36,7 +36,7 @@ void PortalFilePicker::pickDirectory(const QString &purpose, const QString &titl
         return;
     }
 
-    const QString token = QStringLiteral("gocryptfsui_%1_%2")
+    const QString token = QStringLiteral("personalvault_%1_%2")
                               .arg(++m_counter)
                               .arg(QRandomGenerator::global()->generate(), 0, 16);
     QVariantMap options;
