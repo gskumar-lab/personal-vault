@@ -78,8 +78,11 @@ void GocryptfsRunner::checkVersion() {
 
 QStringList GocryptfsRunner::buildMountArgs(const QString &self, const QString &socket,
                                             const QString &cipherDir, const QString &mountDir,
-                                            int idleMinutes) {
-    QStringList args{QStringLiteral("-fg"), QStringLiteral("-nosyslog")};
+                                            int idleMinutes, bool foreground) {
+    QStringList args;
+    if (foreground)
+        args << QStringLiteral("-fg");
+    args << QStringLiteral("-nosyslog");
     if (idleMinutes > 0)
         args << QStringLiteral("-idle") << QString::number(idleMinutes) + QStringLiteral("m");
     args << QStringLiteral("-extpass") << self
@@ -274,9 +277,11 @@ bool GocryptfsRunner::mount(const QString &cipherDir, const QString &mountDir,
             return false;
         }
     }
+    // Run gocryptfs in daemon mode (foreground = false) so the vault can stay
+    // open if the user quits the app without locking.
     startMount(QStringLiteral("unlock"),
                buildMountArgs(QCoreApplication::applicationFilePath(), m_askpass.socketPath(),
-                              cipherDir, mountDir, idleMinutes));
+                              cipherDir, mountDir, idleMinutes, false));
     return true;
 }
 

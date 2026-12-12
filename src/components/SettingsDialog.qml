@@ -82,6 +82,22 @@ Dialog {
                 Layout.fillHeight: false
                 Label {
                     Layout.fillWidth: true
+                    text: qsTr("Keep vault open when closing")
+                    color: theme.foreground
+                    wrapMode: Text.WordWrap
+                }
+                Switch {
+                    objectName: "keepOpenOnQuitSwitch"
+                    checked: backend.keepOpenOnQuit
+                    onToggled: backend.setSetting("keepOpenOnQuit", checked)
+                    Accessible.name: qsTr("Keep vault open when closing")
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                Label {
+                    Layout.fillWidth: true
                     text: qsTr("Lock after inactivity")
                     color: theme.foreground
                 }

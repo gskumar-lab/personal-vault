@@ -42,8 +42,10 @@ private slots:
         QVERIFY(store.load());
         QVERIFY(!store.hasVault());
         QVERIFY(store.settings().value(QStringLiteral("notifications")).toBool());
+        QVERIFY(!store.settings().value(QStringLiteral("keepOpenOnQuit")).toBool());
         QCOMPARE(store.settings().value(QStringLiteral("idleLockMinutes")).toInt(), 0);
         QCOMPARE(store.settings().value(QStringLiteral("textSizePercent")).toInt(), 100);
+        store.setSetting(QStringLiteral("keepOpenOnQuit"), true);
         store.setSetting(QStringLiteral("textSizePercent"), 999);
         QCOMPARE(store.settings().value(QStringLiteral("textSizePercent")).toInt(), 160);
         store.setSetting(QStringLiteral("textSizePercent"), 130);
@@ -62,6 +64,7 @@ private slots:
         QVERIFY(reread.load());
         QCOMPARE(reread.vault().value(QStringLiteral("name")).toString(), QStringLiteral("Personal"));
         QCOMPARE(reread.settings().value(QStringLiteral("textSizePercent")).toInt(), 130);
+        QVERIFY(reread.settings().value(QStringLiteral("keepOpenOnQuit")).toBool());
         QCOMPARE(reread.status(), ConfigStore::Status::Ok);
     }
 
@@ -204,6 +207,10 @@ private slots:
             QStringLiteral("/usr/bin/personal-vault"), QStringLiteral("/run/askpass.sock"),
             QStringLiteral("/cipher"), QStringLiteral("/mount"), 15);
         QVERIFY(mount.contains(QStringLiteral("-fg")));
+        const auto daemonMount = GocryptfsRunner::buildMountArgs(
+            QStringLiteral("/usr/bin/personal-vault"), QStringLiteral("/run/askpass.sock"),
+            QStringLiteral("/cipher"), QStringLiteral("/mount"), 15, false);
+        QVERIFY(!daemonMount.contains(QStringLiteral("-fg")));
         QVERIFY(mount.contains(QStringLiteral("-nosyslog")));
         QVERIFY(mount.contains(QStringLiteral("-idle")));
         QVERIFY(mount.contains(QStringLiteral("15m")));
@@ -281,7 +288,9 @@ private slots:
         QVERIFY(!backend.busy());
         QVERIFY(!backend.externalMount());
         QCOMPARE(notifier.count, notificationsBeforeUnlock + 1);
-        QVERIFY(notifier.lastActions.contains(QStringLiteral("open")));
+        QCOMPARE(notifier.lastActions,
+                 (QStringList{QStringLiteral("open"), QStringLiteral("Open"),
+                              QStringLiteral("dismiss"), QStringLiteral("Dismiss")}));
 
         runner.autoFinish = true;
         runner.exitCode = 12;

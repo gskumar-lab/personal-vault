@@ -12,6 +12,8 @@ public:
     explicit Notifier(QObject *parent = nullptr);
 
     virtual bool available() const;
+    // actions is an alternating list of (key, localized label) pairs per
+    // org.freedesktop.Notifications.Notify.
     virtual uint notify(const QString &summary, const QString &body, int urgency,
                         const QStringList &actions = {});
 

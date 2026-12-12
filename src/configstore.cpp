@@ -48,6 +48,7 @@ void ConfigStore::applyDefaults() {
     m_settings = QVariantMap{{QStringLiteral("notifications"), true},
                              {QStringLiteral("idleLockMinutes"), 0},
                              {QStringLiteral("lockOnSessionLock"), true},
+                             {QStringLiteral("keepOpenOnQuit"), false},
                              {QStringLiteral("textSizePercent"), 100},
                              {QStringLiteral("legacyNoticeDismissed"), false},
                              {QStringLiteral("existingNoticeDismissed"), false}};
@@ -174,6 +175,8 @@ bool ConfigStore::load() {
             m_settings.insert(it.key(), qBound(0, it.value().toInt(0), 1440));
         else if (it.key() == QLatin1String("lockOnSessionLock"))
             m_settings.insert(it.key(), it.value().toBool(true));
+        else if (it.key() == QLatin1String("keepOpenOnQuit"))
+            m_settings.insert(it.key(), it.value().toBool(false));
         else if (it.key() == QLatin1String("textSizePercent"))
             m_settings.insert(it.key(), qBound(80, it.value().toInt(100), 160));
         else if (it.key() == QLatin1String("legacyNoticeDismissed") ||
@@ -262,6 +265,7 @@ void ConfigStore::clearVault() {
 void ConfigStore::setSetting(const QString &key, const QVariant &value) {
     const bool booleanKey = key == QLatin1String("notifications") ||
                             key == QLatin1String("lockOnSessionLock") ||
+                            key == QLatin1String("keepOpenOnQuit") ||
                             key == QLatin1String("legacyNoticeDismissed") ||
                             key == QLatin1String("existingNoticeDismissed");
     const bool idleKey = key == QLatin1String("idleLockMinutes");

@@ -46,7 +46,7 @@ public:
 
     static QStringList buildMountArgs(const QString &self, const QString &socket,
                                       const QString &cipherDir, const QString &mountDir,
-                                      int idleMinutes);
+                                      int idleMinutes, bool foreground = true);
     static QStringList buildInitArgs(const QString &self, const QString &socket,
                                      const QString &cipherDir);
     static QString mapExitCode(int exitCode);

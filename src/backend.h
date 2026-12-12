@@ -43,6 +43,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled NOTIFY settingsChanged)
     Q_PROPERTY(int idleLockMinutes READ idleLockMinutes NOTIFY settingsChanged)
     Q_PROPERTY(bool lockOnSessionLock READ lockOnSessionLock NOTIFY settingsChanged)
+    Q_PROPERTY(bool keepOpenOnQuit READ keepOpenOnQuit NOTIFY settingsChanged)
     Q_PROPERTY(int textSizePercent READ textSizePercent NOTIFY settingsChanged)
     Q_PROPERTY(bool legacyImported READ legacyImported NOTIFY noticeChanged)
     Q_PROPERTY(bool existingVaultDetected READ existingVaultDetected NOTIFY noticeChanged)
@@ -82,6 +83,7 @@ public:
     bool notificationsEnabled() const;
     int idleLockMinutes() const;
     bool lockOnSessionLock() const;
+    bool keepOpenOnQuit() const;
     int textSizePercent() const;
     bool legacyImported() const;
     bool existingVaultDetected() const;

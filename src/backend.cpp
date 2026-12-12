@@ -99,6 +99,9 @@ int Backend::idleLockMinutes() const {
 bool Backend::lockOnSessionLock() const {
     return m_config->settings().value(QStringLiteral("lockOnSessionLock")).toBool();
 }
+bool Backend::keepOpenOnQuit() const {
+    return m_config->settings().value(QStringLiteral("keepOpenOnQuit")).toBool();
+}
 int Backend::textSizePercent() const {
     return m_config->settings().value(QStringLiteral("textSizePercent"), 100).toInt();
 }
@@ -808,15 +811,24 @@ void Backend::onOperationFinished(const QString &op, int exitCode, const QString
         return;
     }
     if (op == QLatin1String("unlock")) {
-        // A successful mount keeps the process alive. During locking the
-        // decryptor exits because unmount succeeded; wait for the unmount
-        // verification instead of treating that exit as a failed unlock.
+        // When mounted in the foreground, the decryptor exits on unmount;
+        // when mounted as a daemon, it exits 0 once the mount is ready.
         if (m_state == QLatin1String("locking"))
             return;
         if (m_state == QLatin1String("unlocked"))
             reconcile();
-        else
+        else if (exitCode == 0 && !crashed) {
+            m_mountTable->refresh();
+            const MountState state = m_mountTable->probe(mountDir());
+            if (state == MountState::Mounted &&
+                MountTable::isSamePath(m_mountTable->sourceAt(mountDir()), cipherDir())) {
+                finishSuccess(QStringLiteral("unlock"));
+                return;
+            }
             finishFailure(op, exitCode, errorOutput, crashed);
+        } else {
+            finishFailure(op, exitCode, errorOutput, crashed);
+        }
     }
 }
 
@@ -831,7 +843,8 @@ void Backend::finishSuccess(const QString &op) {
         if (notificationsEnabled())
             m_notifier->notify(tr("Vault unlocked"),
                                tr("Your files are ready at %1.").arg(mountDir()), 1,
-                               {QStringLiteral("open"), QStringLiteral("Open")});
+                               {QStringLiteral("open"), tr("Open"),
+                                QStringLiteral("dismiss"), tr("Dismiss")});
         maybeFinishDeferredExit(true);
         return;
     }

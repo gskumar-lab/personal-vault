@@ -82,7 +82,7 @@ ApplicationWindow {
     function requestQuit() {
         if (backend.busy)
             return
-        if (backend.state === "unlocked") {
+        if (backend.state === "unlocked" && !backend.keepOpenOnQuit) {
             win.quitAfterLock = true
             win.quitVisible = true
             return
@@ -111,7 +111,7 @@ ApplicationWindow {
             close.accepted = false
             return
         }
-        if (backend.state === "unlocked") {
+        if (backend.state === "unlocked" && !backend.keepOpenOnQuit) {
             close.accepted = false
             win.quitAfterLock = true
             win.quitVisible = true
@@ -368,6 +368,12 @@ ApplicationWindow {
             onLockAndQuitRequested: {
                 win.quitVisible = false
                 backend.lock()
+            }
+            onKeepOpenAndQuitRequested: {
+                win.quitVisible = false
+                win.quitAfterLock = false
+                win.allowClose = true
+                win.close()
             }
             onCancelled: {
                 win.quitVisible = false

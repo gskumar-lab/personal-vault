@@ -428,5 +428,42 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    // Keep open and quit leaves the vault unlocked and closes the window.
+    table.state = MountState::Mounted;
+    table.source = backend.cipherDir();
+    backend.refresh();
+    waitFor([&] { return backend.state() == QStringLiteral("unlocked"); });
+    window->show();
+    window->setProperty("allowClose", false);
+    window->setProperty("quitAfterLock", false);
+    waitFor([&] { return window->isVisible(); });
+    QTest::keyClick(window, Qt::Key_Q);
+    waitFor([&] { return isVisible("quitVisible"); });
+    auto *keepOpenButton = window->findChild<QQuickItem *>(QStringLiteral("quitKeepOpenButton"));
+    if (!keepOpenButton) {
+        qWarning() << "quitKeepOpenButton missing from QuitDialog";
+        return 1;
+    }
+    QMetaObject::invokeMethod(keepOpenButton, "click");
+    waitFor([&] { return !window->isVisible(); });
+    if (window->isVisible() || backend.state() != QStringLiteral("unlocked")) {
+        qWarning() << "Keep open and quit did not close while leaving vault unlocked";
+        return 1;
+    }
+
+    // With keepOpenOnQuit enabled, Q quits immediately without showing QuitDialog.
+    backend.setSetting(QStringLiteral("keepOpenOnQuit"), true);
+    window->show();
+    window->setProperty("allowClose", false);
+    window->setProperty("quitAfterLock", false);
+    waitFor([&] { return window->isVisible(); });
+    QTest::keyClick(window, Qt::Key_Q);
+    waitFor([&] { return !window->isVisible(); });
+    if (window->isVisible() || isVisible("quitVisible") ||
+        backend.state() != QStringLiteral("unlocked")) {
+        qWarning() << "keepOpenOnQuit did not quit immediately while leaving vault unlocked";
+        return 1;
+    }
+
     return 0;
 }

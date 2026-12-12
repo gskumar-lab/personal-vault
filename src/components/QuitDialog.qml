@@ -8,7 +8,7 @@ Dialog {
     title: qsTr("Lock and quit")
     modal: true
     focus: true
-    width: Math.min(420, parent ? parent.width - 32 : 420)
+    width: Math.min(500, parent ? parent.width - 32 : 500)
     standardButtons: Dialog.NoButton
     padding: 20
 
@@ -18,6 +18,7 @@ Dialog {
     Material.foreground: theme.foreground
 
     signal lockAndQuitRequested()
+    signal keepOpenAndQuitRequested()
     signal cancelled()
 
     // Escape can be handled by the Dialog itself instead of the global
@@ -33,7 +34,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: theme.foreground
-            text: qsTr("Lock vault when the app closes")
+            text: qsTr("Lock the vault before closing, or leave it unlocked in the background?")
         }
         RowLayout {
             Layout.fillWidth: true
@@ -45,6 +46,12 @@ Dialog {
                 highlighted: true
                 focus: true
                 onClicked: root.lockAndQuitRequested()
+            }
+            Button {
+                objectName: "quitKeepOpenButton"
+                flat: true
+                text: qsTr("Keep open and quit")
+                onClicked: root.keepOpenAndQuitRequested()
             }
             Button {
                 objectName: "quitCancelButton"
