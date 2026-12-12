@@ -1,5 +1,5 @@
 pkgname=personal-vault
-pkgver=0.1.3
+pkgver=0.1.4
 pkgrel=1
 pkgdesc='Unlock encrypted gocryptfs vaults from the desktop'
 arch=('x86_64' 'aarch64')
