@@ -5,7 +5,19 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 mkdir -p "$ROOT/build/tests"
 cd "$ROOT/build/tests"
 
-qmake6 "$ROOT/tests/personal_vault_tests.pro"
+QMAKE=""
+for candidate in qmake6 qmake-qt6 /usr/lib/qt6/bin/qmake /usr/lib64/qt6/bin/qmake; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        QMAKE="$candidate"
+        break
+    fi
+done
+if [ -z "$QMAKE" ]; then
+    echo "Error: Qt 6 qmake (qmake6 / qmake-qt6) not found in PATH." >&2
+    exit 1
+fi
+
+"$QMAKE" "$ROOT/tests/personal_vault_tests.pro"
 make -j"$(nproc)"
 
 QT_QPA_PLATFORM=offscreen ./personal_vault_tests "$@"

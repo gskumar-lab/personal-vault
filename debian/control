@@ -1,0 +1,35 @@
+Source: personal-vault
+Section: utils
+Priority: optional
+Maintainer: Personal Vault Maintainers <dev@localhost>
+Build-Depends:
+ debhelper-compat (= 13),
+ g++,
+ make,
+ qt6-base-dev,
+ qt6-declarative-dev,
+ libqt6svg6-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/gskumar-lab/personal-vault
+
+Package: personal-vault
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ gocryptfs,
+ fuse3,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-layouts,
+ qml6-module-qtquick-templates,
+ qml6-module-qtquick-window,
+ qt6-wayland,
+ xdg-desktop-portal,
+ hicolor-icon-theme,
+ lsof
+Description: Unlock encrypted gocryptfs vaults from the desktop
+ Personal Vault is a native Qt Quick desktop application for creating,
+ opening, unlocking, locking, and repairing gocryptfs encrypted vaults
+ without exposing passwords to process arguments, configuration files,
+ logs, or notifications.

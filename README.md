@@ -35,45 +35,81 @@ arguments, configuration files, logs, or notifications.
 
 ## Install
 
-### Dependencies
-
-Runtime packages (see [`pkgbuild/PKGBUILD`](pkgbuild/PKGBUILD)):
-
-- `gocryptfs`
-- `fuse3`
-- `qt6-base`, `qt6-declarative`, `qt6-wayland`, `qt6-svg`
-- `xdg-desktop-portal`
-- `hicolor-icon-theme`
-- `lsof`
-
-Build tools: `gcc`, `make`, and Qt 6 (`qmake6`).
-
-### Arch / Omarchy package install
+### Arch Linux / Omarchy
 
 ```sh
 ./bin/install
 ```
 
 `bin/install` builds the release binary and runs `makepkg -fsi` from
-`pkgbuild/`, installing:
+`pkgbuild/` (see [`pkgbuild/PKGBUILD`](pkgbuild/PKGBUILD)).
 
-- `/usr/bin/personal-vault`
-- `/usr/share/applications/personal-vault.desktop`
-- `/usr/share/icons/hicolor/scalable/apps/personal-vault.svg`
+### Ubuntu / Debian
+
+Install dependencies and build a `.deb` package (or install directly):
+
+```sh
+sudo apt install build-essential debhelper qt6-base-dev qt6-declarative-dev \
+  libqt6svg6-dev gocryptfs fuse3 lsof xdg-desktop-portal hicolor-icon-theme \
+  qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls \
+  qml6-module-qtquick-layouts qml6-module-qtquick-templates \
+  qml6-module-qtquick-window
+
+# Build and install .deb package:
+dpkg-buildpackage -us -uc -b
+sudo apt install ../personal-vault_*.deb
+```
+
+### Fedora
+
+```sh
+sudo dnf install gcc-c++ make qt6-qtbase-devel qt6-qtdeclarative-devel \
+  qt6-qtsvg-devel qt6-qtwayland gocryptfs fuse3 lsof xdg-desktop-portal \
+  hicolor-icon-theme
+
+./bin/build PREFIX=/usr/local
+sudo make -C build install
+```
+
+An RPM spec is also provided at [`packaging/rpm/personal-vault.spec`](packaging/rpm/personal-vault.spec).
+
+### openSUSE
+
+```sh
+sudo zypper install gcc-c++ make qt6-base-devel qt6-declarative-devel \
+  qt6-svg-devel qt6-wayland gocryptfs fuse3 lsof xdg-desktop-portal \
+  hicolor-icon-theme
+
+./bin/build PREFIX=/usr/local
+sudo make -C build install
+```
+
+### Generic Linux (build without packaging)
+
+Requires `gocryptfs`, `fuse3`, `lsof`, `xdg-desktop-portal`,
+`hicolor-icon-theme`, Qt 6 (`Base`, `Quick`, `QuickControls2`, `Svg`, `DBus`,
+`Wayland`), `gcc`/`g++`, and `make`:
+
+```sh
+./bin/build
+./build/personal-vault          # run directly
+# or install to /usr/local:
+./bin/build PREFIX=/usr/local
+sudo make -C build install
+```
+
+Installing system-wide provides:
+
+- `/usr/bin/personal-vault` (or `/usr/local/bin/personal-vault`)
+- `personal-vault.desktop` in `share/applications/`
+- `personal-vault.svg` in `share/icons/hicolor/scalable/apps/`
 
 The app appears in the launcher as **Personal Vault** and uses
 `personal-vault` as its binary name and Wayland app ID / `StartupWMClass`.
 
-### Build without installing
-
-```sh
-./bin/build
-./build/personal-vault
-```
-
-If `gocryptfs` is missing at runtime, the app displays a setup banner with a
-copyable `omarchy pkg add gocryptfs` command and an **Open terminal to
-install** action (via `xdg-terminal-exec`). It never uses `pkexec`.
+If `gocryptfs` is missing at runtime, the app displays a setup banner with an
+install command (`omarchy pkg add gocryptfs` on Omarchy) and an **Open terminal
+to install** action (via `xdg-terminal-exec`). It never uses `pkexec`.
 
 ## Usage & configuration
 

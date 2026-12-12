@@ -1,0 +1,18 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	mkdir -p build
+	cd build && qmake6 ../personal-vault.pro PREFIX=/usr
+
+override_dh_auto_build:
+	$(MAKE) -C build -j$(shell nproc)
+
+override_dh_auto_install:
+	$(MAKE) -C build install INSTALL_ROOT=$(CURDIR)/debian/personal-vault
+
+override_dh_auto_clean:
+	rm -rf build
+	dh_auto_clean

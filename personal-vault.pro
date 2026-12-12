@@ -43,3 +43,18 @@ OTHER_FILES += \
     src/components/*.qml \
     src/strings.js \
     src/i18n/*.json
+
+isEmpty(PREFIX): PREFIX = /usr
+
+target.path = $$PREFIX/bin
+
+desktop.files = pkgbuild/personal-vault.desktop
+desktop.path = $$PREFIX/share/applications
+
+icon.files = pkgbuild/personal-vault.svg
+icon.path = $$PREFIX/share/icons/hicolor/scalable/apps
+
+license.files = LICENSE
+license.path = $$PREFIX/share/licenses/personal-vault
+
+INSTALLS += target desktop icon license

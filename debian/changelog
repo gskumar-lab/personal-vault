@@ -1,0 +1,6 @@
+personal-vault (0.1.4-1) unstable; urgency=medium
+
+  * Add option to keep the vault open on quit and keepOpenOnQuit setting.
+  * Fix desktop notification action duplication and add Dismiss action.
+
+ -- Personal Vault Maintainers <dev@localhost>  Sat, 12 Dec 2026 10:15:00 +0530
