@@ -8,10 +8,6 @@ arguments, configuration files, logs, or notifications.
 
 ![Personal Vault locked view](docs/screenshot.png)
 
-![Personal Vault quit dialog](docs/quit-dialog.png)
-
-![Personal Vault settings](docs/settings.png)
-
 ## Features
 
 - **Create or open a vault:** Initialize a new cipher/mount pair with `0700`
