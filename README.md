@@ -35,10 +35,12 @@ arguments, configuration files, logs, or notifications.
 
 ## Install
 
-Run the installer script on any supported distribution (Arch/Omarchy,
-Ubuntu/Debian, Fedora, openSUSE, or generic Linux):
+Clone the repository and run the installer script on any supported distribution
+(Arch/Omarchy, Ubuntu/Debian, Fedora, openSUSE, or generic Linux):
 
 ```sh
+git clone https://github.com/gskumar-lab/personal-vault.git
+cd personal-vault
 ./bin/install
 ```
 
