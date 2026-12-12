@@ -8,13 +8,17 @@ arguments, configuration files, logs, or notifications.
 
 ![Personal Vault locked view](docs/screenshot.png)
 
+![Personal Vault quit dialog](docs/quit-dialog.png)
+
+![Personal Vault settings](docs/settings.png)
+
 ## Features
 
 - **Create or open a vault:** Initialize a new cipher/mount pair with `0700`
   permissions, or connect an existing `gocryptfs.conf` folder (detected
   automatically on first launch).
 - **Unlock & open:** Unlock over a private Unix askpass socket and optionally
-  receive a D-Bus notification with an **Open** action.
+  receive a D-Bus notification with **Open** and **Dismiss** actions.
 - **Safe lock & busy handling:** Verifies the mount belongs to your configured
   cipher directory before unmounting. If files are open, lists holder
   processes via `lsof` and requires explicit confirmation before a force/lazy
@@ -25,9 +29,10 @@ arguments, configuration files, logs, or notifications.
 - **Repair stale mounts:** Clears broken FUSE mounts (*"Transport endpoint is
   not connected"*) without touching encrypted data, and refuses to unmount paths
   that are not `gocryptfs` mounts.
-- **Safe exit:** Quitting (`Q`, window close, `SIGINT`, `SIGTERM`, `SIGHUP`)
-  locks the vault first; a running decryptor also receives `PR_SET_PDEATHSIG` if
-  the app terminates unexpectedly.
+- **Flexible exit:** Quitting (`Q` or window close) while unlocked prompts to
+  **Lock and quit** or **Keep open and quit**, or can be set to **Keep vault
+  open when closing** in Settings so the vault stays mounted in the background.
+  `SIGINT`, `SIGTERM`, and `SIGHUP` still lock the vault before exiting.
 - **Omarchy integration:** Follows Omarchy theme colors and Hyprland corner
   rounding live, supports live text scaling (`Ctrl+=` / `Ctrl+-`), and ships
   translation infrastructure (`src/i18n/`).
