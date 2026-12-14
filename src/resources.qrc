@@ -12,6 +12,7 @@
         <file alias="components/UnlockedView.qml">components/UnlockedView.qml</file>
         <file alias="components/VaultForm.qml">components/VaultForm.qml</file>
         <file alias="components/SettingsDialog.qml">components/SettingsDialog.qml</file>
+        <file alias="components/MigrationDialog.qml">components/MigrationDialog.qml</file>
         <file alias="components/HelpOverlay.qml">components/HelpOverlay.qml</file>
         <file alias="components/BusyOverlay.qml">components/BusyOverlay.qml</file>
         <file alias="components/LockBlockedDialog.qml">components/LockBlockedDialog.qml</file>

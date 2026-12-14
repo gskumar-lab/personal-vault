@@ -25,6 +25,10 @@ arguments, configuration files, logs, or notifications.
 - **Repair stale mounts:** Clears broken FUSE mounts (*"Transport endpoint is
   not connected"*) without touching encrypted data, and refuses to unmount paths
   that are not `gocryptfs` mounts.
+- **Migration backup & restore:** Dedicated **Migration** dialog (`M`) with
+  dependency checks (`tar`, `xdg-desktop-portal`) to archive the encrypted
+  cipher folder (`0600` `.tar.gz`) and restore backups onto a new system with
+  your current user ownership and permissions.
 - **Flexible exit:** Quitting (`Q` or window close) while unlocked prompts to
   **Lock and quit** or **Keep open and quit**, or can be set to **Keep vault
   open when closing** in Settings so the vault stays mounted in the background.
@@ -176,8 +180,8 @@ personal-vault --version
   unreadable or corrupt).
 - `doctor` checks `gocryptfs`, `fusermount3`, `/dev/fuse`, config readability,
   vault paths, `org.freedesktop.portal.Desktop`, `org.freedesktop.Notifications`,
-  and Hyprland presence (exits `1` if any required check fails). Neither command
-  accepts or prints passwords.
+  `tar`, and Hyprland presence (exits `1` if any required check fails). Neither
+  command accepts or prints passwords.
 
 ## Keyboard shortcuts
 
@@ -192,6 +196,7 @@ dialog is open.
 | Open in Files | `O` |
 | Create vault | `C` |
 | Change locations / Open existing | `E` |
+| Migration | `M` |
 | Settings | `S` |
 | Larger text | `Ctrl+=` / `Ctrl++` |
 | Smaller text | `Ctrl+-` |

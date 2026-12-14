@@ -34,6 +34,7 @@ Dialog {
         [qsTr("Open in Files"), "O"],
         [qsTr("Create vault"), "C"],
         [qsTr("Change locations"), "E"],
+        [qsTr("Migration"), "M"],
         [qsTr("Settings"), "S"],
         [qsTr("Larger text"), "Ctrl+="],
         [qsTr("Smaller text"), "Ctrl+-"],

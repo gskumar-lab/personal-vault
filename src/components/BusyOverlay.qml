@@ -14,6 +14,8 @@ Rectangle {
         case "lock": return qsTr("Locking…")
         case "create": return qsTr("Creating…")
         case "repair": return qsTr("Repairing…")
+        case "backup": return qsTr("Creating backup…")
+        case "restore": return qsTr("Restoring backup…")
         default: return qsTr("Please wait…")
         }
     }

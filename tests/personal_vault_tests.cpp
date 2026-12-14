@@ -615,6 +615,104 @@ private slots:
         QVERIFY(result.value(QStringLiteral("ok")).toBool());
     }
 
+    void backupCipherArchiveAndValidation() {
+        if (QStandardPaths::findExecutable(QStringLiteral("tar")).isEmpty())
+            QSKIP("tar is not installed");
+        QTemporaryDir dir;
+        const QString cipher = dir.path() + QStringLiteral("/cipher");
+        const QString mount = dir.path() + QStringLiteral("/mount");
+        const QString dest = dir.path() + QStringLiteral("/backups");
+        QVERIFY(QDir().mkpath(cipher + QStringLiteral("/sub")));
+        QVERIFY(QDir().mkpath(mount));
+        QVERIFY(QDir().mkpath(dest));
+        QFile conf(cipher + QStringLiteral("/gocryptfs.conf"));
+        QVERIFY(conf.open(QIODevice::WriteOnly));
+        conf.write("{}");
+        conf.close();
+        QFile enc(cipher + QStringLiteral("/sub/abc123"));
+        QVERIFY(enc.open(QIODevice::WriteOnly));
+        enc.write("ciphertext");
+        enc.close();
+
+        ConfigStore config(dir.path() + QStringLiteral("/cfg"));
+        config.load();
+        config.setVault({{QStringLiteral("cipherDir"), cipher},
+                         {QStringLiteral("mountDir"), mount},
+                         {QStringLiteral("name"), QStringLiteral("My Vault")}});
+        FakeGocryptfsRunner runner;
+        FakeMountTable table;
+        FakeNotifier notifier;
+        FakeFilePicker picker;
+        table.state = MountState::Mounted;
+        table.source = cipher;
+        Backend backend(&config, &runner, &table, &notifier, &picker);
+        backend.start();
+        QCOMPARE(backend.state(), QStringLiteral("unlocked"));
+
+        backend.backupCipher(dest);
+        QCOMPARE(backend.errorKind(), QStringLiteral("backupWhileUnlocked"));
+
+        table.state = MountState::Unmounted;
+        backend.refresh();
+        QCOMPARE(backend.state(), QStringLiteral("locked"));
+
+        backend.backupCipher(cipher + QStringLiteral("/sub"));
+        QCOMPARE(backend.errorKind(), QStringLiteral("nestedPaths"));
+
+        QString toastKind;
+        QString toastDetail;
+        connect(&backend, &Backend::toast, this, [&](const QString &kind, const QString &detail) {
+            toastKind = kind;
+            toastDetail = detail;
+        });
+        backend.backupCipher(dest);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.busy() && !toastKind.isEmpty(), 10000);
+        QCOMPARE(toastKind, QStringLiteral("backup"));
+        QVERIFY(toastDetail.startsWith(QStringLiteral("my-vault-cipher-backup-")));
+        QVERIFY(toastDetail.endsWith(QStringLiteral(".tar.gz")));
+        const QString archive = dest + QLatin1Char('/') + toastDetail;
+        QVERIFY(QFile::exists(archive));
+        QCOMPARE(QFileInfo(archive).permissions() & kAllPermissions,
+                 QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+
+        // Restore the backup into a fresh destination directory.
+        const QString restoreDest = dir.path() + QStringLiteral("/restored");
+        QVERIFY(QDir().mkpath(restoreDest));
+        QString restoredPath;
+        connect(&backend, &Backend::backupRestored, this,
+                [&](const QString &path) { restoredPath = path; });
+        backend.restoreBackup(archive, restoreDest);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.busy() && !restoredPath.isEmpty(), 10000);
+        QCOMPARE(restoredPath, restoreDest + QStringLiteral("/cipher"));
+        QVERIFY(QFile::exists(restoredPath + QStringLiteral("/gocryptfs.conf")));
+        QVERIFY(QFile::exists(restoredPath + QStringLiteral("/sub/abc123")));
+        QCOMPARE(QFileInfo(restoredPath).permissions() & kAllPermissions,
+                 QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+        // Refuses to overwrite an existing folder.
+        backend.restoreBackup(archive, restoreDest);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.busy() && !backend.errorKind().isEmpty(), 10000);
+        QCOMPARE(backend.errorKind(), QStringLiteral("restoreTargetExists"));
+
+        // Rejects an archive without gocryptfs.conf.
+        const QString badSrc = dir.path() + QStringLiteral("/bad-src");
+        QVERIFY(QDir().mkpath(badSrc));
+        QFile dummy(badSrc + QStringLiteral("/hello.txt"));
+        QVERIFY(dummy.open(QIODevice::WriteOnly));
+        dummy.write("nope");
+        dummy.close();
+        const QString badArchive = dest + QStringLiteral("/bad.tar.gz");
+        QProcess tarProc;
+        tarProc.start(QStringLiteral("tar"),
+                      {QStringLiteral("-czf"), badArchive, QStringLiteral("-C"),
+                       dir.path(), QStringLiteral("bad-src")});
+        QVERIFY(tarProc.waitForFinished(5000));
+        QCOMPARE(tarProc.exitCode(), 0);
+        backend.restoreBackup(badArchive, restoreDest);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.busy() && !backend.errorKind().isEmpty(), 10000);
+        QCOMPARE(backend.errorKind(), QStringLiteral("restoreInvalidArchive"));
+    }
+
     void themeFollowsPaletteAndRounding() {
         QTemporaryDir dir;
         QDir(dir.path()).mkpath(QStringLiteral("theme"));

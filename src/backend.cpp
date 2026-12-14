@@ -1,14 +1,19 @@
 #include "backend.h"
 
 #include <QClipboard>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QUrl>
+
+#include <memory>
 
 #include "sessionmonitor.h"
 
@@ -51,6 +56,7 @@ Backend::Backend(ConfigStore *config, GocryptfsRunner *runner, MountTable *mount
     connect(m_runner, &GocryptfsRunner::dependenciesChanged, this, &Backend::dependenciesChanged);
     connect(m_runner, &GocryptfsRunner::versionReady, this, &Backend::dependenciesChanged);
     connect(m_picker, &FilePicker::directoryPicked, this, &Backend::directoryPicked);
+    connect(m_picker, &FilePicker::filePicked, this, &Backend::filePicked);
     connect(m_picker, &FilePicker::pickFailed, this, &Backend::pickFailed);
     connect(&m_pollTimer, &QTimer::timeout, this, &Backend::poll);
     connect(&m_elapsedTimer, &QTimer::timeout, this, &Backend::tick);
@@ -88,6 +94,9 @@ QString Backend::gocryptfsVersion() const { return m_runner->version(); }
 bool Backend::fuseAvailable() const { return m_runner->fuseAvailable(); }
 bool Backend::portalAvailable() const { return m_picker->available(); }
 bool Backend::notificationsAvailable() const { return m_notifier->available(); }
+bool Backend::tarAvailable() const {
+    return !QStandardPaths::findExecutable(QStringLiteral("tar")).isEmpty();
+}
 
 int Backend::unlockedSeconds() const { return m_unlockedSeconds; }
 bool Backend::notificationsEnabled() const {
@@ -606,9 +615,219 @@ QVariantMap Backend::validateDraft(const QString &cipher, const QString &mount, 
 }
 
 void Backend::browseDirectory(const QString &purpose) {
-    const QString startPath = purpose == QLatin1String("cipher") ? cipherDir() : mountDir();
-    const QString title = purpose == QLatin1String("cipher") ? tr("Cipher folder") : tr("Mount folder");
+    QString startPath = mountDir();
+    QString title = tr("Mount folder");
+    if (purpose == QLatin1String("cipher")) {
+        startPath = cipherDir();
+        title = tr("Cipher folder");
+    } else if (purpose == QLatin1String("backup")) {
+        startPath = QDir::homePath();
+        title = tr("Backup destination folder");
+    } else if (purpose == QLatin1String("restoreDest")) {
+        startPath = QDir::homePath();
+        title = tr("Restore destination folder");
+    }
     m_picker->pickDirectory(purpose, title, startPath);
+}
+
+void Backend::browseBackupFile() {
+    m_picker->pickFile(QStringLiteral("restoreArchive"), tr("Select backup archive"), QDir::homePath());
+}
+
+void Backend::backupCipher(const QString &destinationDir) {
+    if (m_busy)
+        return;
+    clearError();
+    const QString cipher = cipherDir();
+    if (!m_config->hasVault() || m_vaultMissing ||
+        !QFileInfo::exists(cipher + QStringLiteral("/gocryptfs.conf"))) {
+        setError(QStringLiteral("missingConfig"), cipher);
+        return;
+    }
+    if (m_state != QLatin1String("locked")) {
+        setError(QStringLiteral("backupWhileUnlocked"));
+        return;
+    }
+    const QString expandedDest = ConfigStore::expandPath(destinationDir);
+    const QString dest = expandedDest.isEmpty() ? QString() : ConfigStore::canonicalize(expandedDest);
+    const QFileInfo destInfo(dest);
+    if (dest.isEmpty() || !destInfo.exists() || !destInfo.isDir()) {
+        setError(QStringLiteral("invalidPath"), destinationDir);
+        return;
+    }
+    if (!destInfo.isWritable()) {
+        setError(QStringLiteral("permission"), dest);
+        return;
+    }
+    const QString mount = mountDir();
+    if (MountTable::isSamePath(dest, cipher) || MountTable::isSamePath(dest, mount) ||
+        isAncestor(cipher, dest) || isAncestor(mount, dest)) {
+        setError(QStringLiteral("nestedPaths"), dest);
+        return;
+    }
+    const QString tar = QStandardPaths::findExecutable(QStringLiteral("tar"));
+    if (tar.isEmpty()) {
+        setError(QStringLiteral("backupFailed"), QStringLiteral("tar is not installed."));
+        return;
+    }
+
+    QString slug = vaultName().toLower();
+    slug.replace(QRegularExpression(QStringLiteral("[^a-z0-9_-]+")), QStringLiteral("-"));
+    slug.remove(QRegularExpression(QStringLiteral("^-+|-+$")));
+    if (slug.isEmpty())
+        slug = QStringLiteral("vault");
+    const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    QString archivePath = dest + QLatin1Char('/') + slug + QStringLiteral("-cipher-backup-") +
+                          stamp + QStringLiteral(".tar.gz");
+    for (int suffix = 1; QFileInfo::exists(archivePath); ++suffix) {
+        archivePath = dest + QLatin1Char('/') + slug + QStringLiteral("-cipher-backup-") +
+                      stamp + QStringLiteral("-%1.tar.gz").arg(suffix);
+    }
+
+    const QFileInfo cipherInfo(cipher);
+    auto *proc = new QProcess(this);
+    proc->setProcessChannelMode(QProcess::SeparateChannels);
+    auto errors = std::make_shared<QByteArray>();
+    connect(proc, &QProcess::readyReadStandardError, this, [proc, errors] {
+        *errors += proc->readAllStandardError();
+        if (errors->size() > 64 * 1024)
+            errors->truncate(64 * 1024);
+    });
+    connect(proc, &QProcess::errorOccurred, this, [this, proc, archivePath](QProcess::ProcessError) {
+        if (m_busyAction == QLatin1String("backup"))
+            setBusy(false, QString());
+        QFile::remove(archivePath);
+        setError(QStringLiteral("backupFailed"), proc->errorString());
+        proc->deleteLater();
+    });
+    connect(proc, &QProcess::finished, this,
+            [this, proc, errors, archivePath](int exitCode, QProcess::ExitStatus status) {
+                setBusy(false, QString());
+                const QString err = QString::fromUtf8(*errors).trimmed();
+                if (status == QProcess::NormalExit && exitCode == 0 && QFileInfo::exists(archivePath)) {
+                    QFile::setPermissions(archivePath, QFile::ReadOwner | QFile::WriteOwner);
+                    emit toast(QStringLiteral("backup"), QFileInfo(archivePath).fileName());
+                } else {
+                    QFile::remove(archivePath);
+                    setError(QStringLiteral("backupFailed"), detailOf(err, exitCode));
+                }
+                proc->deleteLater();
+            });
+    setBusy(true, QStringLiteral("backup"));
+    proc->start(tar, {QStringLiteral("-czf"), archivePath, QStringLiteral("-C"),
+                      cipherInfo.absolutePath(), cipherInfo.fileName()});
+}
+
+void Backend::restoreBackup(const QString &archivePath, const QString &destinationDir) {
+    if (m_busy)
+        return;
+    clearError();
+    const QString expandedArchive = ConfigStore::expandPath(archivePath);
+    const QString archive = expandedArchive.isEmpty() ? QString() : ConfigStore::canonicalize(expandedArchive);
+    const QFileInfo archiveInfo(archive);
+    if (archive.isEmpty() || !archiveInfo.exists() || !archiveInfo.isFile() || !archiveInfo.isReadable()) {
+        setError(QStringLiteral("restoreFailed"), archivePath);
+        return;
+    }
+    const QString expandedDest = ConfigStore::expandPath(destinationDir);
+    const QString dest = expandedDest.isEmpty() ? QString() : ConfigStore::canonicalize(expandedDest);
+    const QFileInfo destInfo(dest);
+    if (dest.isEmpty() || !destInfo.exists() || !destInfo.isDir()) {
+        setError(QStringLiteral("invalidPath"), destinationDir);
+        return;
+    }
+    if (!destInfo.isWritable()) {
+        setError(QStringLiteral("permission"), dest);
+        return;
+    }
+    const QString tar = QStandardPaths::findExecutable(QStringLiteral("tar"));
+    if (tar.isEmpty()) {
+        setError(QStringLiteral("restoreFailed"), QStringLiteral("tar is not installed."));
+        return;
+    }
+
+    auto staging = std::make_shared<QTemporaryDir>(dest + QStringLiteral("/.personal-vault-restore-XXXXXX"));
+    if (!staging->isValid()) {
+        setError(QStringLiteral("permission"), dest);
+        return;
+    }
+
+    auto *proc = new QProcess(this);
+    proc->setProcessChannelMode(QProcess::SeparateChannels);
+    auto errors = std::make_shared<QByteArray>();
+    connect(proc, &QProcess::readyReadStandardError, this, [proc, errors] {
+        *errors += proc->readAllStandardError();
+        if (errors->size() > 64 * 1024)
+            errors->truncate(64 * 1024);
+    });
+    connect(proc, &QProcess::errorOccurred, this, [this, proc, staging](QProcess::ProcessError) {
+        if (m_busyAction == QLatin1String("restore"))
+            setBusy(false, QString());
+        setError(QStringLiteral("restoreFailed"), proc->errorString());
+        proc->deleteLater();
+    });
+    connect(proc, &QProcess::finished, this,
+            [this, proc, errors, staging, dest, archiveInfo](int exitCode, QProcess::ExitStatus status) {
+                setBusy(false, QString());
+                const QString err = QString::fromUtf8(*errors).trimmed();
+                if (status != QProcess::NormalExit || exitCode != 0) {
+                    setError(QStringLiteral("restoreFailed"), detailOf(err, exitCode));
+                    proc->deleteLater();
+                    return;
+                }
+                const QString stagePath = staging->path();
+                QString sourceCipher;
+                QString targetName;
+                if (QFileInfo::exists(stagePath + QStringLiteral("/gocryptfs.conf"))) {
+                    sourceCipher = stagePath;
+                    targetName = archiveInfo.completeBaseName();
+                    if (targetName.endsWith(QLatin1String(".tar")))
+                        targetName.chop(4);
+                    if (targetName.isEmpty())
+                        targetName = QStringLiteral("vault-cipher");
+                } else {
+                    const QStringList entries =
+                        QDir(stagePath).entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden);
+                    if (entries.size() == 1 &&
+                        QFileInfo::exists(stagePath + QLatin1Char('/') + entries.first() +
+                                          QStringLiteral("/gocryptfs.conf"))) {
+                        targetName = entries.first();
+                        sourceCipher = stagePath + QLatin1Char('/') + targetName;
+                    }
+                }
+                if (sourceCipher.isEmpty()) {
+                    setError(QStringLiteral("restoreInvalidArchive"));
+                    proc->deleteLater();
+                    return;
+                }
+                const QString targetPath = dest + QLatin1Char('/') + targetName;
+                if (QFileInfo::exists(targetPath)) {
+                    setError(QStringLiteral("restoreTargetExists"), targetPath);
+                    proc->deleteLater();
+                    return;
+                }
+                bool moved = false;
+                if (sourceCipher == stagePath) {
+                    moved = QDir().rename(stagePath, targetPath);
+                    if (moved)
+                        staging->setAutoRemove(false);
+                } else {
+                    moved = QDir().rename(sourceCipher, targetPath);
+                }
+                if (!moved) {
+                    setError(QStringLiteral("restoreFailed"), targetPath);
+                    proc->deleteLater();
+                    return;
+                }
+                QFile::setPermissions(targetPath,
+                                      QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+                emit toast(QStringLiteral("restored"), targetPath);
+                emit backupRestored(targetPath);
+                proc->deleteLater();
+            });
+    setBusy(true, QStringLiteral("restore"));
+    proc->start(tar, {QStringLiteral("-xzf"), archive, QStringLiteral("-C"), staging->path(),
+                      QStringLiteral("--no-same-owner"), QStringLiteral("--no-same-permissions")});
 }
 
 void Backend::openVaultFolder() {
@@ -716,6 +935,7 @@ QString Backend::copyDiagnostics() const {
     lines << QStringLiteral("portal: %1").arg(m_picker->available() ? QStringLiteral("yes") : QStringLiteral("no"));
     lines << QStringLiteral("notifications: %1")
                  .arg(m_notifier->available() ? QStringLiteral("yes") : QStringLiteral("no"));
+    lines << QStringLiteral("tar: %1").arg(tarAvailable() ? QStringLiteral("yes") : QStringLiteral("no"));
     lines << QStringLiteral("state: %1").arg(m_state);
     lines << QStringLiteral("cipher: %1").arg(cipherDir());
     lines << QStringLiteral("mount: %1").arg(mountDir());

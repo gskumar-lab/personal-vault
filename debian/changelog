@@ -1,3 +1,10 @@
+personal-vault (0.1.6-1) unstable; urgency=medium
+
+  * Add standalone Migration dialog with cipher backup/restore and tar dependency check.
+  * Improve dialog centering, background opacity, and responsive sizing.
+
+ -- Personal Vault Maintainers <dev@localhost>  Mon, 14 Dec 2026 13:20:00 +0530
+
 personal-vault (0.1.5-1) unstable; urgency=medium
 
   * Add multi-distro packaging, install targets, and cross-distro bin/install.

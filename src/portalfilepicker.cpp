@@ -27,12 +27,22 @@ bool PortalFilePicker::available() const {
 void PortalFilePicker::pickDirectory(const QString &purpose, const QString &title,
                                      const QString &startPath) {
     Q_UNUSED(startPath)
+    startRequest(purpose, title, true);
+}
+
+void PortalFilePicker::pickFile(const QString &purpose, const QString &title,
+                                const QString &startPath) {
+    Q_UNUSED(startPath)
+    startRequest(purpose, title, false);
+}
+
+void PortalFilePicker::startRequest(const QString &purpose, const QString &title, bool directory) {
     if (!available()) {
         emit pickFailed(purpose, QStringLiteral("File chooser portal is not available."));
         return;
     }
     if (!m_currentHandle.isEmpty()) {
-        emit pickFailed(purpose, QStringLiteral("Another folder picker is still open."));
+        emit pickFailed(purpose, QStringLiteral("Another file chooser is still open."));
         return;
     }
 
@@ -41,7 +51,7 @@ void PortalFilePicker::pickDirectory(const QString &purpose, const QString &titl
                               .arg(QRandomGenerator::global()->generate(), 0, 16);
     QVariantMap options;
     options.insert(QStringLiteral("multiple"), false);
-    options.insert(QStringLiteral("directory"), true);
+    options.insert(QStringLiteral("directory"), directory);
     options.insert(QStringLiteral("modal"), true);
     options.insert(QStringLiteral("handle_token"), token);
 
@@ -61,7 +71,7 @@ void PortalFilePicker::pickDirectory(const QString &purpose, const QString &titl
     auto *timer = new QTimer(this);
     timer->setSingleShot(true);
     timer->setInterval(120000);
-    m_requests.insert(handle, PortalRequest{purpose, timer});
+    m_requests.insert(handle, PortalRequest{purpose, directory, timer});
     m_currentHandle = handle;
     connect(timer, &QTimer::timeout, this, [this, handle] {
         if (!m_requests.contains(handle))
@@ -88,7 +98,9 @@ void PortalFilePicker::onResponse(uint code, const QVariantMap &results) {
         request.timeout->deleteLater();
     }
     if (code != 0) {
-        emit pickFailed(request.purpose, QStringLiteral("No folder was selected."));
+        emit pickFailed(request.purpose, request.directory
+                                             ? QStringLiteral("No folder was selected.")
+                                             : QStringLiteral("No file was selected."));
         return;
     }
     const QStringList uris = results.value(QStringLiteral("uris")).toStringList();
@@ -97,10 +109,16 @@ void PortalFilePicker::onResponse(uint code, const QVariantMap &results) {
         if (!url.isLocalFile())
             continue;
         const QString path = url.toLocalFile();
-        if (QFileInfo(path).isDir()) {
+        if (request.directory && QFileInfo(path).isDir()) {
             emit directoryPicked(request.purpose, path);
             return;
         }
+        if (!request.directory && QFileInfo(path).isFile()) {
+            emit filePicked(request.purpose, path);
+            return;
+        }
     }
-    emit pickFailed(request.purpose, QStringLiteral("No local folder was selected."));
+    emit pickFailed(request.purpose, request.directory
+                                         ? QStringLiteral("No local folder was selected.")
+                                         : QStringLiteral("No local file was selected."));
 }

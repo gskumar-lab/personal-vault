@@ -101,7 +101,7 @@ int status(const QStringList &args) {
 
     if (json) {
         QJsonObject root;
-        root.insert(QStringLiteral("version"), QStringLiteral("0.1.5"));
+        root.insert(QStringLiteral("version"), QStringLiteral("0.1.6"));
         root.insert(QStringLiteral("hasVault"), config.hasVault());
         root.insert(QStringLiteral("vaultName"), config.vault().value(QStringLiteral("name")).toString());
         root.insert(QStringLiteral("cipherDir"), cipher);
@@ -146,6 +146,7 @@ int doctor(const QStringList &args) {
     const QString mount = config.vault().value(QStringLiteral("mountDir")).toString();
     const QString gocryptfs = QStandardPaths::findExecutable(QStringLiteral("gocryptfs"));
     const QString fusermount = QStandardPaths::findExecutable(QStringLiteral("fusermount3"));
+    const QString tar = QStandardPaths::findExecutable(QStringLiteral("tar"));
     QFile fuseFile(QStringLiteral("/dev/fuse"));
     const bool fuseAvailable = fuseFile.open(QIODevice::ReadOnly);
     fuseFile.close();
@@ -180,6 +181,8 @@ int doctor(const QStringList &args) {
         {QStringLiteral("portal"), portal, false, portal ? QStringLiteral("available") : QStringLiteral("not available")},
         {QStringLiteral("notifications"), notifications, false,
          notifications ? QStringLiteral("available") : QStringLiteral("not available")},
+        {QStringLiteral("tar"), !tar.isEmpty(), false,
+         tar.isEmpty() ? QStringLiteral("not installed") : tar},
         {QStringLiteral("hyprland"), !qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE"), false,
          QStringLiteral("live corner radius")},
     };
@@ -235,7 +238,7 @@ int run(const QStringList &arguments) {
         return 0;
     const QString command = args.first();
     if (command == QLatin1String("--version") || command == QLatin1String("-v")) {
-        std::fputs("personal-vault 0.1.5\n", stdout);
+        std::fputs("personal-vault 0.1.6\n", stdout);
         return 0;
     }
     if (command == QLatin1String("askpass"))

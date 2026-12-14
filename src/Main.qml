@@ -22,15 +22,18 @@ ApplicationWindow {
 
     property string formMode: ""
     property bool helpVisible: false
+    property bool migrationVisible: false
     property bool settingsVisible: false
     property bool quitVisible: false
     property bool lockBlockedVisible: false
     property bool forgetVisible: false
     property bool quitAfterLock: false
     property bool allowClose: false
+    property string pendingRestoreArchive: ""
     property bool textInputActive: backend.textInputActive
-    property bool modalOpen: win.helpVisible || win.settingsVisible || win.quitVisible ||
-                             win.lockBlockedVisible || win.forgetVisible || backend.busy
+    property bool modalOpen: win.helpVisible || win.migrationVisible || win.settingsVisible ||
+                             win.quitVisible || win.lockBlockedVisible || win.forgetVisible ||
+                             backend.busy
     // Space/Return must activate a focused control rather than firing the
     // global primary action underneath it.
     readonly property bool focusedControl: {
@@ -42,6 +45,7 @@ ApplicationWindow {
     }
 
     function showHelp() { win.helpVisible = !win.helpVisible }
+    function showMigration() { win.migrationVisible = !win.migrationVisible }
     function showSettings() { win.settingsVisible = !win.settingsVisible }
     function showForget() { win.forgetVisible = !win.forgetVisible }
 
@@ -98,6 +102,8 @@ ApplicationWindow {
         case "installed": return qsTr("gocryptfs installed")
         case "forgotten": return qsTr("Vault forgotten")
         case "locations": return qsTr("Locations updated")
+        case "backup": return qsTr("Backup saved: %1").arg(detail)
+        case "restored": return qsTr("Restored to %1").arg(detail)
         default: return detail
         }
     }
@@ -165,6 +171,12 @@ ApplicationWindow {
         onActivated: win.settingsVisible = true
     }
     Shortcut {
+        sequence: "M"
+        context: Qt.ApplicationShortcut
+        enabled: !backend.textInputActive && !win.modalOpen
+        onActivated: win.migrationVisible = true
+    }
+    Shortcut {
         sequences: ["Ctrl+=", "Ctrl++"]
         context: Qt.ApplicationShortcut
         onActivated: backend.setSetting("textSizePercent", backend.textSizePercent + 10)
@@ -191,6 +203,7 @@ ApplicationWindow {
         context: Qt.ApplicationShortcut
         onActivated: {
             if (win.helpVisible) win.helpVisible = false
+            else if (win.migrationVisible) win.migrationVisible = false
             else if (win.settingsVisible) win.settingsVisible = false
             else if (win.lockBlockedVisible) {
                 win.lockBlockedVisible = false
@@ -238,6 +251,7 @@ ApplicationWindow {
                             : backend.state === "noVault" ? (backend.vaultMissing ? "warning" : "muted")
                             : backend.state === "unlocking" || backend.state === "locking" ? "warning" : "muted"
                 onHelpRequested: win.helpVisible = true
+                onMigrationRequested: win.migrationVisible = true
                 onSettingsRequested: win.settingsVisible = true
             }
 
@@ -285,6 +299,7 @@ ApplicationWindow {
                     visible: views.currentIndex === 0
                     onCreateRequested: win.showForm("create")
                     onOpenRequested: win.showForm("open")
+                    onRestoreRequested: backend.browseBackupFile()
                     onUseExistingRequested: {
                         backend.openVault(backend.suggestedCipher, backend.suggestedMount, "")
                         backend.dismissExistingNotice()
@@ -344,6 +359,19 @@ ApplicationWindow {
                 win.forgetVisible = true
             }
             onToast: (kind, detail) => toast.show(win.toastText(kind, detail))
+        }
+        MigrationDialog {
+            id: migrationDialog
+            visible: win.migrationVisible
+            onRejected: win.migrationVisible = false
+            onBackupRequested: {
+                win.migrationVisible = false
+                backend.browseDirectory("backup")
+            }
+            onRestoreRequested: {
+                win.migrationVisible = false
+                backend.browseBackupFile()
+            }
         }
         ForgetDialog {
             id: forgetDialog
@@ -417,11 +445,36 @@ ApplicationWindow {
             if (win.formMode === "create")
                 win.closeForm()
         }
-        function onDirectoryPicked(purpose, path) {
-            if (win.formMode !== "")
-                form.setPath(purpose, path)
+        function onFilePicked(purpose, path) {
+            if (purpose === "restoreArchive") {
+                win.pendingRestoreArchive = path
+                backend.browseDirectory("restoreDest")
+            }
         }
-        function onPickFailed(purpose, message) { toast.show(message) }
+        function onDirectoryPicked(purpose, path) {
+            if (purpose === "backup") {
+                backend.backupCipher(path)
+            } else if (purpose === "restoreDest") {
+                var archive = win.pendingRestoreArchive
+                win.pendingRestoreArchive = ""
+                if (archive.length > 0)
+                    backend.restoreBackup(archive, path)
+            } else if (win.formMode !== "") {
+                form.setPath(purpose, path)
+            }
+        }
+        function onBackupRestored(cipherPath) {
+            if (!backend.hasVault) {
+                win.formMode = "open"
+                form.prefills(cipherPath, backend.suggestedMount || "~/Vault", "")
+                form.focusFirst()
+            }
+        }
+        function onPickFailed(purpose, message) {
+            if (purpose === "restoreDest" || purpose === "restoreArchive")
+                win.pendingRestoreArchive = ""
+            toast.show(message)
+        }
         function onToast(kind, detail) { toast.show(win.toastText(kind, detail)) }
         function onActivateRequested() {
             win.showNormal()

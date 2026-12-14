@@ -13,6 +13,7 @@ Rectangle {
     property string statusTone: "muted"
 
     signal helpRequested()
+    signal migrationRequested()
     signal settingsRequested()
 
     RowLayout {
@@ -50,6 +51,14 @@ Rectangle {
         StatusPill {
             text: root.statusText
             tone: root.statusTone
+        }
+        ToolButton {
+            objectName: "migrationButton"
+            text: qsTr("Migration")
+            font.pixelSize: Math.round(12 * backend.textSizePercent / 100)
+            flat: true
+            Accessible.name: qsTr("Migration")
+            onClicked: root.migrationRequested()
         }
         ToolButton {
             objectName: "settingsButton"

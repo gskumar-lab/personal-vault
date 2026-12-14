@@ -8,10 +8,20 @@ Dialog {
     title: qsTr("The vault is in use")
     modal: true
     focus: true
-    width: Math.min(520, parent ? parent.width - 32 : 520)
+    width: Math.round(Math.min(520 * backend.textSizePercent / 100,
+                              parent ? parent.width - 32 : 520))
     height: Math.min(480, parent ? parent.height - 32 : 480)
+    anchors.centerIn: Overlay.overlay
     standardButtons: Dialog.NoButton
     padding: 20
+
+    background: Rectangle {
+        color: theme.surface
+        radius: Math.min(8, theme.radius)
+        border.width: 1
+        border.color: theme.elevated
+    }
+    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.65) }
 
     Material.theme: Material.Dark
     Material.accent: theme.accent

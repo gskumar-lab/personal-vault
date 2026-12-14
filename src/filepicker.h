@@ -15,8 +15,11 @@ public:
     virtual bool available() const = 0;
     virtual void pickDirectory(const QString &purpose, const QString &title,
                                const QString &startPath) = 0;
+    virtual void pickFile(const QString &purpose, const QString &title,
+                          const QString &startPath) = 0;
 
 signals:
     void directoryPicked(const QString &purpose, const QString &path);
+    void filePicked(const QString &purpose, const QString &path);
     void pickFailed(const QString &purpose, const QString &message);
 };

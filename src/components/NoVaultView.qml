@@ -9,6 +9,7 @@ Rectangle {
 
     signal createRequested()
     signal openRequested()
+    signal restoreRequested()
     signal useExistingRequested()
     signal forgetRequested()
     signal quitRequested()
@@ -123,6 +124,13 @@ Rectangle {
                 text: qsTr("Quit")
                 onClicked: root.quitRequested()
             }
+        }
+        Button {
+            objectName: "noVaultRestoreButton"
+            Layout.alignment: Qt.AlignHCenter
+            flat: true
+            text: qsTr("Restore from backup")
+            onClicked: root.restoreRequested()
         }
         Button {
             visible: backend.vaultMissing

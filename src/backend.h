@@ -34,6 +34,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool fuseAvailable READ fuseAvailable NOTIFY dependenciesChanged)
     Q_PROPERTY(bool portalAvailable READ portalAvailable NOTIFY dependenciesChanged)
     Q_PROPERTY(bool notificationsAvailable READ notificationsAvailable NOTIFY dependenciesChanged)
+    Q_PROPERTY(bool tarAvailable READ tarAvailable NOTIFY dependenciesChanged)
     Q_PROPERTY(QString errorKind READ errorKind NOTIFY errorChanged)
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
     Q_PROPERTY(bool errorCanCopy READ errorCanCopy NOTIFY errorChanged)
@@ -74,6 +75,7 @@ public:
     bool fuseAvailable() const;
     bool portalAvailable() const;
     bool notificationsAvailable() const;
+    bool tarAvailable() const;
     QString errorKind() const { return m_errorKind; }
     QString errorDetail() const { return m_errorDetail; }
     bool errorCanCopy() const { return !m_errorDetail.isEmpty(); }
@@ -90,7 +92,7 @@ public:
     QString suggestedCipher() const;
     QString suggestedMount() const;
     int lastExitCode() const { return m_lastExitCode; }
-    QString appVersion() const { return QStringLiteral("0.1.5"); }
+    QString appVersion() const { return QStringLiteral("0.1.6"); }
     bool textInputActive() const { return m_textInputActive; }
     void setTextInputActive(bool active);
 
@@ -106,6 +108,9 @@ public:
     Q_INVOKABLE QVariantMap validateDraft(const QString &cipherDir, const QString &mountDir,
                                            bool create) const;
     Q_INVOKABLE void browseDirectory(const QString &purpose);
+    Q_INVOKABLE void browseBackupFile();
+    Q_INVOKABLE void backupCipher(const QString &destinationDir);
+    Q_INVOKABLE void restoreBackup(const QString &archivePath, const QString &destinationDir);
     Q_INVOKABLE void openVaultFolder();
     Q_INVOKABLE void forgetVault();
     Q_INVOKABLE void setSetting(const QString &key, const QVariant &value);
@@ -133,6 +138,8 @@ signals:
     void elapsedChanged();
     void noticeChanged();
     void directoryPicked(const QString &purpose, const QString &path);
+    void filePicked(const QString &purpose, const QString &path);
+    void backupRestored(const QString &cipherDir);
     void pickFailed(const QString &purpose, const QString &message);
     void lockBlocked();
     void toast(const QString &kind, const QString &detail);

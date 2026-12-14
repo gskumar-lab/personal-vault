@@ -8,7 +8,8 @@ Dialog {
     title: qsTr("Lock and quit")
     modal: true
     focus: true
-    width: Math.min(500, parent ? parent.width - 32 : 500)
+    width: Math.round(Math.min(520 * backend.textSizePercent / 100,
+                              parent ? parent.width - 32 : 520))
     anchors.centerIn: Overlay.overlay
     standardButtons: Dialog.NoButton
     padding: 20

@@ -149,6 +149,9 @@ int main(int argc, char **argv) {
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showHelp");
     grab(window, output, QStringLiteral("help"));
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showHelp");
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showMigration");
+    grab(window, output, QStringLiteral("migration"));
+    QMetaObject::invokeMethod(engine.rootObjects().first(), "showMigration");
     QMetaObject::invokeMethod(engine.rootObjects().first(), "showSettings");
     grab(window, output, QStringLiteral("settings"));
     const auto *diagnostics = window->findChild<QObject *>(QStringLiteral("diagnosticsText"));

@@ -30,6 +30,11 @@ function errorText(code) {
     case "configCorrupt": return qsTr("The configuration file is damaged.");
     case "configUnreadable": return qsTr("Permission denied.");
     case "repairFailed": return qsTr("Repair failed.");
+    case "backupWhileUnlocked": return qsTr("Lock the vault before creating a backup.");
+    case "backupFailed": return qsTr("Could not create backup.");
+    case "restoreFailed": return qsTr("Could not restore backup.");
+    case "restoreInvalidArchive": return qsTr("This archive does not contain a gocryptfs.conf file.");
+    case "restoreTargetExists": return qsTr("A folder already exists at %1.");
     case "invalidPath": return qsTr("Use an absolute path.");
     default: return qsTr("Something went wrong.");
     }
