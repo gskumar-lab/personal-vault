@@ -78,34 +78,6 @@ Rectangle {
             }
         }
 
-        Rectangle {
-            visible: backend.legacyImported
-            Layout.fillWidth: true
-            implicitHeight: legacyRow.implicitHeight + 24
-            radius: Math.min(4, theme.radius)
-            color: theme.elevated
-            border.width: 1
-            border.color: theme.accent
-            RowLayout {
-                id: legacyRow
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 12
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    color: theme.foreground
-                    text: qsTr("Imported locations from gocryptfs-tui.")
-                }
-                Button {
-                    flat: true
-                    text: qsTr("Dismiss")
-                    onClicked: backend.dismissLegacyNotice()
-                }
-            }
-        }
-
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             spacing: 10

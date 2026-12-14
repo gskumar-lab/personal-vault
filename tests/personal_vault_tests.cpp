@@ -80,14 +80,8 @@ private slots:
         QCOMPARE(store.status(), ConfigStore::Status::Corrupt);
         QVERIFY(QFile::exists(store.path()));
 
-        // Importing the legacy config must not archive the corrupt file early.
-        const QString legacy = dir.path() + QStringLiteral("/legacy.conf");
-        QFile legacyFile(legacy);
-        QVERIFY(legacyFile.open(QIODevice::WriteOnly));
-        legacyFile.write("CIPHER_DIR=\"/tmp/c\"\nMOUNT_DIR=\"/tmp/m\"\n");
-        legacyFile.close();
-        store.setLegacyConfigPath(legacy);
-        store.importLegacyIfNeeded();
+        // Detecting an existing vault must not archive the corrupt file early.
+        store.detectExistingVaultIfNeeded();
         QVERIFY(QFile::exists(store.path()));
         QCOMPARE(store.status(), ConfigStore::Status::Corrupt);
         QCOMPARE(QDir(dir.path()).entryList({QStringLiteral("config.json.corrupt-*")}).size(), 0);
@@ -111,14 +105,8 @@ private slots:
             qputenv("XDG_CONFIG_HOME", original);
     }
 
-    void configLegacyParsing() {
-        const auto paths = ConfigStore::parseLegacyConfig(
-            "CIPHER_DIR=\"$HOME/.secret\"\nMOUNT_DIR='~/Vault'\nOTHER=$(rm -rf /)\n");
-        QCOMPARE(paths.value(QStringLiteral("cipherDir")).toString(), QStringLiteral("$HOME/.secret"));
-        QCOMPARE(paths.value(QStringLiteral("mountDir")).toString(), QStringLiteral("~/Vault"));
+    void configPathExpansion() {
         QCOMPARE(ConfigStore::expandPath(QStringLiteral("~/x")), QDir::homePath() + QStringLiteral("/x"));
-        QCOMPARE(ConfigStore::expandPath(QStringLiteral("$HOME/x"), true),
-                 QDir::homePath() + QStringLiteral("/x"));
         QVERIFY(ConfigStore::expandPath(QStringLiteral("relative/x")).isEmpty());
         QVERIFY(ConfigStore::expandPath(QStringLiteral("/bad\npath")).isEmpty());
     }

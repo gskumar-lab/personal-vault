@@ -114,10 +114,6 @@ bool Backend::keepOpenOnQuit() const {
 int Backend::textSizePercent() const {
     return m_config->settings().value(QStringLiteral("textSizePercent"), 100).toInt();
 }
-bool Backend::legacyImported() const {
-    return m_config->legacyImported() &&
-           !m_config->settings().value(QStringLiteral("legacyNoticeDismissed")).toBool();
-}
 bool Backend::existingVaultDetected() const {
     return m_config->existingVaultDetected() &&
            !m_config->settings().value(QStringLiteral("existingNoticeDismissed")).toBool();
@@ -190,7 +186,7 @@ void Backend::copyToClipboard(const QString &text) {
 void Backend::start() {
     if (!m_config->isLoaded()) {
         m_config->load();
-        m_config->importLegacyIfNeeded();
+        m_config->detectExistingVaultIfNeeded();
     }
     m_runner->detect();
     m_runner->checkVersion();
@@ -967,12 +963,6 @@ void Backend::installerPoll() {
     }
     if (++m_installerTicks >= 30)
         m_installerTimer.stop();
-}
-
-void Backend::dismissLegacyNotice() {
-    m_config->setSetting(QStringLiteral("legacyNoticeDismissed"), true);
-    m_config->save();
-    emit noticeChanged();
 }
 
 void Backend::dismissExistingNotice() {

@@ -46,7 +46,6 @@ class Backend : public QObject {
     Q_PROPERTY(bool lockOnSessionLock READ lockOnSessionLock NOTIFY settingsChanged)
     Q_PROPERTY(bool keepOpenOnQuit READ keepOpenOnQuit NOTIFY settingsChanged)
     Q_PROPERTY(int textSizePercent READ textSizePercent NOTIFY settingsChanged)
-    Q_PROPERTY(bool legacyImported READ legacyImported NOTIFY noticeChanged)
     Q_PROPERTY(bool existingVaultDetected READ existingVaultDetected NOTIFY noticeChanged)
     Q_PROPERTY(QString suggestedCipher READ suggestedCipher NOTIFY noticeChanged)
     Q_PROPERTY(QString suggestedMount READ suggestedMount NOTIFY noticeChanged)
@@ -87,7 +86,6 @@ public:
     bool lockOnSessionLock() const;
     bool keepOpenOnQuit() const;
     int textSizePercent() const;
-    bool legacyImported() const;
     bool existingVaultDetected() const;
     QString suggestedCipher() const;
     QString suggestedMount() const;
@@ -116,7 +114,6 @@ public:
     Q_INVOKABLE void setSetting(const QString &key, const QVariant &value);
     Q_INVOKABLE QString copyDiagnostics() const;
     Q_INVOKABLE void launchInstaller();
-    Q_INVOKABLE void dismissLegacyNotice();
     Q_INVOKABLE void dismissExistingNotice();
     Q_INVOKABLE void requestActivation();
     Q_INVOKABLE void clearError();

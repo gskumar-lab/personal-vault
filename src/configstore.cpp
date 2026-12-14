@@ -37,8 +37,7 @@ QString defaultConfigDirectory() {
 
 ConfigStore::ConfigStore(const QString &configDirectory, QObject *parent)
     : QObject(parent),
-      m_directory(configDirectory.isEmpty() ? defaultConfigDirectory() : configDirectory),
-      m_legacyPath(homePath() + "/.config/gsk/gocryptfs-tui/gocryptfs-tui.conf") {
+      m_directory(configDirectory.isEmpty() ? defaultConfigDirectory() : configDirectory) {
     m_path = m_directory + "/config.json";
     applyDefaults();
 }
@@ -50,9 +49,7 @@ void ConfigStore::applyDefaults() {
                              {QStringLiteral("lockOnSessionLock"), true},
                              {QStringLiteral("keepOpenOnQuit"), false},
                              {QStringLiteral("textSizePercent"), 100},
-                             {QStringLiteral("legacyNoticeDismissed"), false},
                              {QStringLiteral("existingNoticeDismissed"), false}};
-    m_legacyImported = false;
     m_existingVaultDetected = false;
     m_suggestedCipher.clear();
     m_suggestedMount.clear();
@@ -63,7 +60,7 @@ bool ConfigStore::hasVault() const {
            m_vault.value(QStringLiteral("mountDir")).toString().isEmpty() == false;
 }
 
-QString ConfigStore::expandPath(const QString &path, bool allowHomeVariable) {
+QString ConfigStore::expandPath(const QString &path) {
     QString value = path.trimmed();
     if (value.isEmpty() || value.contains(QChar('\0')) || value.contains(QLatin1Char('\n')) ||
         value.contains(QLatin1Char('\r')))
@@ -72,10 +69,6 @@ QString ConfigStore::expandPath(const QString &path, bool allowHomeVariable) {
         value = homePath();
     else if (value.startsWith(QStringLiteral("~/")))
         value = homePath() + value.mid(1);
-    if (allowHomeVariable) {
-        value.replace(QStringLiteral("${HOME}"), homePath());
-        value.replace(QStringLiteral("$HOME"), homePath());
-    }
     const QString cleaned = QDir::cleanPath(value);
     return cleaned.startsWith(QLatin1Char('/')) ? cleaned : QString();
 }
@@ -109,26 +102,6 @@ QString ConfigStore::canonicalize(const QString &path) {
     for (const auto &part : tail)
         base += QLatin1Char('/') + part;
     return QDir::cleanPath(base);
-}
-
-QVariantMap ConfigStore::parseLegacyConfig(const QString &contents) {
-    QVariantMap result;
-    static const QRegularExpression cipherRe(QStringLiteral("^\\s*CIPHER_DIR\\s*=\\s*([\"'])(.*)\\1\\s*$"),
-                                             QRegularExpression::MultilineOption);
-    static const QRegularExpression mountRe(QStringLiteral("^\\s*MOUNT_DIR\\s*=\\s*([\"'])(.*)\\1\\s*$"),
-                                            QRegularExpression::MultilineOption);
-    const auto cipher = cipherRe.match(contents);
-    const auto mount = mountRe.match(contents);
-    if (cipher.hasMatch() && !cipher.captured(2).trimmed().isEmpty())
-        result.insert(QStringLiteral("cipherDir"), cipher.captured(2).trimmed());
-    if (mount.hasMatch() && !mount.captured(2).trimmed().isEmpty())
-        result.insert(QStringLiteral("mountDir"), mount.captured(2).trimmed());
-    return result;
-}
-
-void ConfigStore::readLegacyNotice(const QJsonObject &root) {
-    const QJsonObject notice = root.value(QStringLiteral("notice")).toObject();
-    m_legacyImported = notice.value(QStringLiteral("legacyImported")).toBool(false);
 }
 
 bool ConfigStore::load() {
@@ -179,11 +152,9 @@ bool ConfigStore::load() {
             m_settings.insert(it.key(), it.value().toBool(false));
         else if (it.key() == QLatin1String("textSizePercent"))
             m_settings.insert(it.key(), qBound(80, it.value().toInt(100), 160));
-        else if (it.key() == QLatin1String("legacyNoticeDismissed") ||
-                 it.key() == QLatin1String("existingNoticeDismissed"))
+        else if (it.key() == QLatin1String("existingNoticeDismissed"))
             m_settings.insert(it.key(), it.value().toBool(false));
     }
-    readLegacyNotice(root);
     m_status = Status::Ok;
     return true;
 }
@@ -213,14 +184,11 @@ bool ConfigStore::save() {
     QJsonObject settingsJson;
     for (auto it = m_settings.constBegin(); it != m_settings.constEnd(); ++it)
         settingsJson.insert(it.key(), QJsonValue::fromVariant(it.value()));
-    QJsonObject noticeJson;
-    noticeJson.insert(QStringLiteral("legacyImported"), m_legacyImported);
     QJsonObject root;
     root.insert(QStringLiteral("version"), 1);
     if (hasVault())
         root.insert(QStringLiteral("vault"), vaultJson);
     root.insert(QStringLiteral("settings"), settingsJson);
-    root.insert(QStringLiteral("notice"), noticeJson);
 
     QSaveFile file(m_path);
     file.setDirectWriteFallback(false);
@@ -266,7 +234,6 @@ void ConfigStore::setSetting(const QString &key, const QVariant &value) {
     const bool booleanKey = key == QLatin1String("notifications") ||
                             key == QLatin1String("lockOnSessionLock") ||
                             key == QLatin1String("keepOpenOnQuit") ||
-                            key == QLatin1String("legacyNoticeDismissed") ||
                             key == QLatin1String("existingNoticeDismissed");
     const bool idleKey = key == QLatin1String("idleLockMinutes");
     const bool textSizeKey = key == QLatin1String("textSizePercent");
@@ -281,34 +248,9 @@ void ConfigStore::setSetting(const QString &key, const QVariant &value) {
     emit changed();
 }
 
-void ConfigStore::setLegacyImported(bool imported) {
-    m_legacyImported = imported;
-    emit changed();
-}
-
-void ConfigStore::importLegacyIfNeeded() {
-    // A corrupt or unreadable config must be preserved until the user's next
-    // explicit save. Importing today would call save() and archive it early.
+void ConfigStore::detectExistingVaultIfNeeded() {
     if (m_status != Status::Missing && m_status != Status::Ok)
         return;
-    QFile legacyFile(m_legacyPath);
-    if (legacyFile.open(QIODevice::ReadOnly)) {
-        const auto paths = parseLegacyConfig(QString::fromUtf8(legacyFile.readAll()));
-        const QString cipher = expandPath(paths.value(QStringLiteral("cipherDir")).toString(), true);
-        const QString mount = expandPath(paths.value(QStringLiteral("mountDir")).toString(), true);
-        if (!cipher.isEmpty() && !mount.isEmpty() && !hasVault()) {
-            setVault({{QStringLiteral("cipherDir"), canonicalize(cipher)},
-                      {QStringLiteral("mountDir"), canonicalize(mount)},
-                      {QStringLiteral("name"), defaultName(cipher)}});
-            m_legacyImported = true;
-            save();
-            emit changed();
-            return;
-        }
-    }
-
-    // No usable legacy config: prefill a detected default vault, but do not
-    // persist it until the user accepts it.
     const QString cipher = homePath() + "/.vault_cipher";
     if (QFileInfo::exists(cipher + "/gocryptfs.conf")) {
         m_existingVaultDetected = true;

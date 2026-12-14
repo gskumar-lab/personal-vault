@@ -121,7 +121,7 @@ int main(int argc, char *argv[]) {
     }
 
     config.load();
-    config.importLegacyIfNeeded();
+    config.detectExistingVaultIfNeeded();
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
